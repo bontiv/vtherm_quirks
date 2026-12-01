@@ -57,6 +57,7 @@ class FakeRuntime:
         self.unique_id = unique_id
         self.name = name
         self.entity_id = VTHERM_ENTITY_ID
+        self.vtherm_hvac_mode: str | None = "heat"
 
 
 @dataclass

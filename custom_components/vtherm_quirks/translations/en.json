@@ -55,7 +55,8 @@
           "keep_schedule": "Keep the schedule of the TRV",
           "restore_setpoint": "Restore the setpoint",
           "pre_open": "Pre-opening before a full close",
-          "slam_delay": "Pre-opening duration"
+          "slam_delay": "Pre-opening duration",
+          "min_setpoint": "Minimum temperature sent"
         },
         "data_description": {
           "temperature_source": "Temperature source restored after the kick. Use Remote only if another automation feeds the external temperature: its last value is then restored.",
@@ -65,7 +66,8 @@
           "keep_schedule": "Accept the schedule preset of the TRV (auto) when the thermostat heats. The other presets are always corrected.",
           "restore_setpoint": "When the TRV is taken off its schedule, write the setpoint of the thermostat again if the schedule changed it.",
           "pre_open": "When the thermostat closes the valve, open it to this value first so that the motor closes it fully. 0 disables it.",
-          "slam_delay": "Time the valve stays at the pre-opening before it is closed."
+          "slam_delay": "Time the valve stays at the pre-opening before it is closed.",
+          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step."
         }
       }
     },
@@ -123,7 +125,8 @@
           "keep_schedule": "Keep the schedule of the TRV",
           "restore_setpoint": "Restore the setpoint",
           "pre_open": "Pre-opening before a full close",
-          "slam_delay": "Pre-opening duration"
+          "slam_delay": "Pre-opening duration",
+          "min_setpoint": "Minimum temperature sent"
         },
         "data_description": {
           "temperature_source": "Temperature source restored after the kick. Use Remote only if another automation feeds the external temperature: its last value is then restored.",
@@ -133,7 +136,8 @@
           "keep_schedule": "Accept the schedule preset of the TRV (auto) when the thermostat heats. The other presets are always corrected.",
           "restore_setpoint": "When the TRV is taken off its schedule, write the setpoint of the thermostat again if the schedule changed it.",
           "pre_open": "When the thermostat closes the valve, open it to this value first so that the motor closes it fully. 0 disables it.",
-          "slam_delay": "Time the valve stays at the pre-opening before it is closed."
+          "slam_delay": "Time the valve stays at the pre-opening before it is closed.",
+          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step."
         }
       }
     },
@@ -150,7 +154,8 @@
         "moes_trv601": "Moes TRV801 / Tuya TRV601 (Zigbee2MQTT)",
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
-        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)"
+        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)",
+        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)"
       }
     },
     "temperature_source": {

@@ -55,7 +55,8 @@
           "keep_schedule": "Garder le programme de la TRV",
           "restore_setpoint": "Restaurer la consigne",
           "pre_open": "Pré-ouverture avant une fermeture complète",
-          "slam_delay": "Durée de la pré-ouverture"
+          "slam_delay": "Durée de la pré-ouverture",
+          "min_setpoint": "Température minimale envoyée"
         },
         "data_description": {
           "temperature_source": "Source de température rétablie après le kick. Choisissez Distante seulement si une autre automatisation alimente la température externe : sa dernière valeur est alors rétablie.",
@@ -65,7 +66,8 @@
           "keep_schedule": "Accepte le preset du programme de la TRV (auto) quand le thermostat chauffe. Les autres presets sont toujours corrigés.",
           "restore_setpoint": "Quand la TRV quitte son programme, réécrit la consigne du thermostat si le programme l'a changée.",
           "pre_open": "Quand le thermostat ferme la vanne, l'ouvre d'abord à cette valeur pour que le moteur la ferme complètement. 0 la désactive.",
-          "slam_delay": "Temps pendant lequel la vanne reste à la pré-ouverture avant d'être fermée."
+          "slam_delay": "Temps pendant lequel la vanne reste à la pré-ouverture avant d'être fermée.",
+          "min_setpoint": "Température la plus basse que VTherm envoie à la zone. En dessous d'environ 5,5 °C, une zone Evohome s'éteint d'elle-même. Arrondie au multiple du pas de régulation supérieur."
         }
       }
     },
@@ -123,7 +125,8 @@
           "keep_schedule": "Garder le programme de la TRV",
           "restore_setpoint": "Restaurer la consigne",
           "pre_open": "Pré-ouverture avant une fermeture complète",
-          "slam_delay": "Durée de la pré-ouverture"
+          "slam_delay": "Durée de la pré-ouverture",
+          "min_setpoint": "Température minimale envoyée"
         },
         "data_description": {
           "temperature_source": "Source de température rétablie après le kick. Choisissez Distante seulement si une autre automatisation alimente la température externe : sa dernière valeur est alors rétablie.",
@@ -133,7 +136,8 @@
           "keep_schedule": "Accepte le preset du programme de la TRV (auto) quand le thermostat chauffe. Les autres presets sont toujours corrigés.",
           "restore_setpoint": "Quand la TRV quitte son programme, réécrit la consigne du thermostat si le programme l'a changée.",
           "pre_open": "Quand le thermostat ferme la vanne, l'ouvre d'abord à cette valeur pour que le moteur la ferme complètement. 0 la désactive.",
-          "slam_delay": "Temps pendant lequel la vanne reste à la pré-ouverture avant d'être fermée."
+          "slam_delay": "Temps pendant lequel la vanne reste à la pré-ouverture avant d'être fermée.",
+          "min_setpoint": "Température la plus basse que VTherm envoie à la zone. En dessous d'environ 5,5 °C, une zone Evohome s'éteint d'elle-même. Arrondie au multiple du pas de régulation supérieur."
         }
       }
     },
@@ -150,7 +154,8 @@
         "moes_trv601": "Moes TRV801 / Tuya TRV601 (Zigbee2MQTT)",
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
-        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)"
+        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)",
+        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)"
       }
     },
     "temperature_source": {

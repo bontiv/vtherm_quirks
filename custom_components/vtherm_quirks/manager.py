@@ -38,11 +38,7 @@ def find_config_entry(hass: HomeAssistant, vtherm_unique_id: str) -> ConfigEntry
     """Return the active entry of the plugin that targets a VTherm."""
     checked = []
     for entry in hass.config_entries.async_entries(DOMAIN):
-        if (
-            entry.data.get(CONF_TARGET_VTHERM_UNIQUE_ID) == vtherm_unique_id
-            and entry.state in _ACTIVE_STATES
-            and not entry.disabled_by
-        ):
+        if entry.data.get(CONF_TARGET_VTHERM_UNIQUE_ID) == vtherm_unique_id and entry.state in _ACTIVE_STATES and not entry.disabled_by:
             return entry
         checked.append(
             (
@@ -62,11 +58,7 @@ def find_config_entry(hass: HomeAssistant, vtherm_unique_id: str) -> ConfigEntry
 
 def _missing_roles(quirk: BaseQuirk) -> list[str]:
     """Keys of the required entity roles a quirk does not have."""
-    return [
-        role.key
-        for role in quirk.entity_roles()
-        if role.required and not quirk.entities.get(role.key)
-    ]
+    return [role.key for role in quirk.entity_roles() if role.required and not quirk.entities.get(role.key)]
 
 
 def _describe_args(hook: str, args: tuple[Any, ...]) -> str:
@@ -89,10 +81,9 @@ def _describe_args(hook: str, args: tuple[Any, ...]) -> str:
 class QuirksManager:
     """The only feature manager of the plugin, one per VTherm.
 
-    It implements the three hooks of ``vtherm_api`` and forwards each call to
-    the quirk bound to the underlying concerned, only when the quirk class
-    defines the hook. A failing quirk is logged with its id and never disturbs
-    the others nor the core.
+    It dispatches the calls of the core to the quirks bound to the underlyings.
+    A failing quirk is logged with its id and never disturbs the others nor the
+    core.
     """
 
     def __init__(self, runtime: InterfaceThermostatRuntime) -> None:
@@ -110,16 +101,12 @@ class QuirksManager:
     def post_init(self, entry_infos: dict[str, Any]) -> None:
         """Create the quirk instances from the config entry of the plugin."""
         if self._stopped:
-            _LOGGER.debug(
-                "%s - post_init ignored: manager already stopped", self._runtime.name
-            )
+            _LOGGER.debug("%s - post_init ignored: manager already stopped", self._runtime.name)
             return
         self._quirks = {}
         entry = find_config_entry(self._hass, self._runtime.unique_id)
         if entry is None:
-            _LOGGER.debug(
-                "%s - post_init: no plugin entry, no quirk created", self._runtime.name
-            )
+            _LOGGER.debug("%s - post_init: no plugin entry, no quirk created", self._runtime.name)
             return
         allowed = compatible_quirks(entry_infos)
         _LOGGER.debug(
@@ -209,9 +196,7 @@ class QuirksManager:
             try:
                 await quirk.async_start()
             except Exception:  # pylint: disable=broad-except
-                _LOGGER.exception(
-                    "%s - quirk %s failed to start", self._runtime.name, quirk.quirk_id
-                )
+                _LOGGER.exception("%s - quirk %s failed to start", self._runtime.name, quirk.quirk_id)
             if self._stopped:
                 return
         self._sync_issues(force=True)
@@ -264,8 +249,7 @@ class QuirksManager:
         if previous is None:
             return
         _LOGGER.warning(
-            "%s - quirk %s of %s was already active (duplicate instance), "
-            "stopping the previous instance",
+            "%s - quirk %s of %s was already active (duplicate instance), " "stopping the previous instance",
             self._runtime.name,
             quirk.quirk_id,
             underlying,
@@ -283,9 +267,7 @@ class QuirksManager:
         try:
             await quirk.async_stop()
         except Exception:  # pylint: disable=broad-except
-            _LOGGER.exception(
-                "%s - quirk %s failed to stop", self._runtime.name, quirk.quirk_id
-            )
+            _LOGGER.exception("%s - quirk %s failed to stop", self._runtime.name, quirk.quirk_id)
         finally:
             registry = self._hass.data.get(DOMAIN, {}).get(DATA_QUIRKS)
             if registry is not None and registry.get(quirk.underlying_entity_id) is quirk:
@@ -350,9 +332,7 @@ class QuirksManager:
 
     async def async_after_valve_command(self, command: ValveCommand) -> None:
         """Forward to the quirk of the climate that received the command."""
-        await self._dispatch(
-            "async_after_valve_command", (command.climate_entity_id,), command
-        )
+        await self._dispatch("async_after_valve_command", (command.climate_entity_id,), command)
 
     async def async_on_underlying_power(self, command: UnderlyingPowerCommand) -> None:
         """Forward to the quirk of the underlying (or of its climate)."""
@@ -362,9 +342,46 @@ class QuirksManager:
             command,
         )
 
-    async def _dispatch(
-        self, hook: str, entity_ids: tuple[str | None, ...], *args: Any
-    ) -> None:
+    def adjust_regulated_temperature(
+        self,
+        desired: float,
+        regulation_step: float,
+        command_cause: str | None,
+    ) -> float:
+        """Pass the regulated temperature through the quirks that adjust it.
+
+        The call has no underlying entity, so it concerns the whole VTherm.
+        Each started and configured quirk receives the value returned by the
+        previous one. A quirk that fails or returns None leaves the value as is.
+        """
+        if not self._started or self._stopped:
+            return desired
+        value = desired
+        for quirk in self._quirks.values():
+            if quirk.superseded or not quirk.is_configured or getattr(type(quirk), "adjust_regulated_temperature", None) is None:
+                continue
+            try:
+                adjusted = quirk.adjust_regulated_temperature(value, regulation_step, command_cause)
+            except Exception:  # pylint: disable=broad-except
+                _LOGGER.exception(
+                    "%s - quirk %s failed in adjust_regulated_temperature",
+                    self._runtime.name,
+                    quirk.quirk_id,
+                )
+                continue
+            if adjusted is None:
+                continue
+            _LOGGER.debug(
+                "%s - quirk %s adjusted the regulated temperature %s -> %s",
+                self._runtime.name,
+                quirk.quirk_id,
+                value,
+                adjusted,
+            )
+            value = adjusted
+        return value
+
+    async def _dispatch(self, hook: str, entity_ids: tuple[str | None, ...], *args: Any) -> None:
         _LOGGER.debug(
             "%s - hook %s received for %s: %s",
             self._runtime.name,
@@ -372,9 +389,7 @@ class QuirksManager:
             entity_ids,
             _describe_args(hook, args),
         )
-        quirk = next(
-            (self._quirks[e] for e in entity_ids if e and e in self._quirks), None
-        )
+        quirk = next((self._quirks[e] for e in entity_ids if e and e in self._quirks), None)
         if quirk is None:
             _LOGGER.debug(
                 "%s - hook %s dropped: no quirk for %s, quirk keys: %s",
@@ -422,9 +437,7 @@ class QuirksManager:
         try:
             await getattr(quirk, hook)(*args)
         except Exception:  # pylint: disable=broad-except
-            _LOGGER.exception(
-                "%s - quirk %s failed in %s", self._runtime.name, quirk.quirk_id, hook
-            )
+            _LOGGER.exception("%s - quirk %s failed in %s", self._runtime.name, quirk.quirk_id, hook)
 
     # ------------------------------------------------------------------
     # Repairs
@@ -463,9 +476,7 @@ class QuirksManager:
 
     def _sync_issues(self, force: bool = False) -> None:
         issues = self._collect_issues()
-        signature = tuple(
-            (i.issue_id, tuple(sorted(i.placeholders.items()))) for i in issues
-        )
+        signature = tuple((i.issue_id, tuple(sorted(i.placeholders.items()))) for i in issues)
         if not force and signature == self._issue_signature:
             return
         self._issue_signature = signature
