@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from vtherm_api import (
@@ -691,8 +694,9 @@ async def test_slam_before_off_wait_is_shortened(hass: HomeAssistant) -> None:
     quirk.async_sleep = sleep
 
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
-    # Three numbers written (4.5 s), 0.5 s kept for the restoration: 9.5 - 0.5 - 4.5.
-    assert sleeps == [pytest.approx(4.5)]
+    # Three numbers written (4.5 s), the time of one write (1.5 s) kept for the
+    # restoration: 9.5 - 1.5 - 4.5.
+    assert sleeps == [pytest.approx(3.5)]
     assert sim.calls[-1] == sim.external_off
     await quirk.async_stop()
 
@@ -722,6 +726,99 @@ async def test_slam_before_off_cut_by_the_core_restores(hass: HomeAssistant) -> 
     await flush()
     assert sim.external_on in sim.calls
     task.cancel()
+    await flush()
+    assert task.done()
+    assert sim.calls[-1] == sim.external_off
+    await quirk.async_stop()
+
+
+async def test_slam_before_off_once_for_concurrent_hooks(hass: HomeAssistant) -> None:
+    """The core sends OFF again while the first hook runs: one slam close, both hooks wait for it."""
+    sim = TrvSim(hass).setup(setpoint=20.0)
+    quirk = await opened_at(hass, sim, 3)
+
+    first = turn_off_hook(hass, quirk)
+    await flush()
+    second = turn_off_hook(hass, quirk)
+    await flush()
+    assert sim.calls == [
+        ("number", IDLE, 0),
+        ("number", HEATING, 10),
+        ("number", EXTERNAL, 18.0),
+        sim.external_on,
+    ]
+    assert not first.done() and not second.done()
+
+    await advance(hass, 6)
+    assert first.done() and second.done()
+    assert sim.calls[4:] == [sim.external_off]
+    await quirk.async_stop()
+
+
+async def test_slam_before_off_hook_sent_again_during_the_writes(hass: HomeAssistant) -> None:
+    """The core reacts to the first write of the slam close with a new hook: still one slam close."""
+    sim = TrvSim(hass).setup(setpoint=20.0)
+    quirk = await opened_at(hass, sim, 3)
+    hooks: list[asyncio.Task] = []
+
+    @callback
+    def on_heating(_event) -> None:
+        if not hooks:
+            # Eager like the tasks of the core: it runs inside the write of the slam close.
+            hooks.append(hass.async_create_task(quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)))
+
+    unsub = async_track_state_change_event(hass, [HEATING], on_heating)
+    first = turn_off_hook(hass, quirk)
+    await flush()
+    assert len(hooks) == 1
+    assert sim.calls.count(("number", HEATING, 10)) == 1
+    assert sim.calls.count(sim.external_on) == 1
+    await advance(hass, 6)
+    assert first.done() and hooks[0].done()
+    assert sim.calls[-1] == sim.external_off
+    unsub()
+    await quirk.async_stop()
+
+
+async def test_slam_before_off_not_again_after_it_ran(hass: HomeAssistant) -> None:
+    """An OFF sent again after the slam close ended finds the valve closed: no second slam close."""
+    sim = TrvSim(hass).setup(setpoint=20.0)
+    quirk = await opened_at(hass, sim, 3)
+    task = turn_off_hook(hass, quirk)
+    await flush()
+    await advance(hass, 6)
+    assert task.done()
+    sim.clear()
+
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    assert ("number", HEATING, 10) not in sim.calls
+    assert sim.external_on not in sim.calls
+    await quirk.async_stop()
+
+
+async def test_slam_before_off_cut_during_the_restoration(hass: HomeAssistant) -> None:
+    """A hook cut while the temperature source is being restored: the restoration still ends."""
+    sim = TrvSim(hass).setup(setpoint=20.0)
+    quirk = await opened_at(hass, sim, 3)
+    restore = quirk._restore_source
+    release = asyncio.Event()
+    restoring = asyncio.Event()
+
+    async def slow_restore(external: str, saved: float | None) -> None:
+        restoring.set()
+        await release.wait()
+        await restore(external, saved)
+
+    quirk._restore_source = slow_restore
+    task = turn_off_hook(hass, quirk)
+    await flush()
+    await advance(hass, 6)
+    assert restoring.is_set()
+    assert not task.done()
+
+    task.cancel()
+    await flush()
+    release.set()
     await flush()
     assert task.done()
     assert sim.calls[-1] == sim.external_off

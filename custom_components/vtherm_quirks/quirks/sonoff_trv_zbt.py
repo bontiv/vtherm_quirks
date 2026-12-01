@@ -117,8 +117,8 @@ MIN_SLAM_DELAY = 1
 MAX_SLAM_DELAY = 9
 
 # The slam close before OFF returns within OFF_HOOK_BUDGET seconds: its wait is
-# shortened when the writes were slow, keeping RESTORE_RESERVE seconds for the
-# restoration of the temperature source.
+# shortened when the writes were slow, keeping for the restoration of the
+# temperature source the time of the slowest write, at least RESTORE_RESERVE.
 OFF_HOOK_BUDGET = 9.5
 RESTORE_RESERVE = 0.5
 # Added to the duration of the slam close of the regulation when the core is
@@ -305,6 +305,8 @@ class SonoffTrvZbtQuirk(BaseQuirk):
         self._recal_task: asyncio.Task | None = None
         self._recal_touched = False
         self._recal_saved: float | None = None
+        # Turn off before the OFF mode: one task for the hooks that ask for it at the same time.
+        self._off_task: asyncio.Task | None = None
 
     # -- device access -------------------------------------------------
     def _now(self) -> float:
@@ -500,7 +502,7 @@ class SonoffTrvZbtQuirk(BaseQuirk):
         A TRV turned on while VTherm stays OFF is the start of a recalibration.
         """
         if hvac_mode == HVAC_OFF and current_hvac_mode != HVAC_OFF:
-            await self._async_turn_off(slam=True)
+            await self._turn_off_before_off_mode()
         elif hvac_mode != HVAC_OFF and current_hvac_mode == HVAC_OFF:
             if (
                 self._runtime_mode() == HVAC_OFF
@@ -559,6 +561,34 @@ class SonoffTrvZbtQuirk(BaseQuirk):
         self._slam_task = self.spawn(self._slam_close(), "slam close")
         return self._handled(opening, duration)
 
+    async def _turn_off_before_off_mode(self) -> None:
+        """Turn off before the OFF mode is sent, once for the hooks that ask for it at the same time.
+
+        The slam close makes the TRV heat, so it reports a change while the
+        hook runs and the core sends the OFF mode again: the hooks that come
+        meanwhile wait for the same turn off instead of starting another one.
+        When the core cuts a hook, the turn off is cancelled and its
+        restoration of the temperature source still ends.
+        """
+        task = self._off_task
+        if task is None or task.done():
+            # Not started at once: with writes that do not wait, the job would run
+            # up to its pre-opening wait before _off_task is set, and the core
+            # reacts to the TRV heating meanwhile with a new hook.
+            task = self._off_task = self.spawn(
+                self._async_turn_off(slam=True), "turn off", eager_start=False
+            )
+        else:
+            self.log.debug("turn off already running: the hook waits for it")
+        try:
+            # asyncio.wait never raises the result of the task, a cancellation included.
+            await asyncio.wait([task])
+        except asyncio.CancelledError:
+            self.log.debug("hook cut while turning off: turn off cancelled")
+            task.cancel()
+            await asyncio.wait([task])
+            raise
+
     @staticmethod
     def _handled(opening: int, settle_sec: float) -> ValveWriteDecision:
         """The quirk writes the valve: it ends at ``opening``, the core waits ``settle_sec``."""
@@ -582,6 +612,8 @@ class SonoffTrvZbtQuirk(BaseQuirk):
         await self._end_recalibration()
         if slam and self._slam_wanted(previous) and self._can_slam():
             await self._slam_before_off(previous, deadline)
+            # The valve is closed now: an OFF sent again does not slam again.
+            self._latest_opening = 0
         await self._write_idle(0, blocking=True)
 
     @callback
@@ -720,9 +752,12 @@ class SonoffTrvZbtQuirk(BaseQuirk):
         self.log.debug("turning off from %s: slam close through %s%%", previous, pre_open)
         try:
             await self._write_idle(0, blocking=True)
+            started = self._now()
             await self._set_number(heating, pre_open)
+            # The restoration is one write: keep the time this write took for it.
+            reserve = max(RESTORE_RESERVE, self._now() - started)
             await self._send_fake(external, self._cold(setpoint), was_external)
-            wait = min(self._slam_delay, deadline - RESTORE_RESERVE - self._now())
+            wait = min(self._slam_delay, deadline - reserve - self._now())
             if wait < self._slam_delay - 0.1:
                 self.log.debug(
                     "pre-opening shortened to %.1fs to return before the core cuts the hook",
@@ -731,7 +766,9 @@ class SonoffTrvZbtQuirk(BaseQuirk):
             if wait > 0:
                 await self.async_sleep(wait)
         finally:
-            await self._restore_source(external, saved)
+            # Shielded: a cancellation during the restoration must not leave the
+            # TRV on the external sensor with the fake temperature.
+            await asyncio.shield(self._restore_source(external, saved))
 
     async def _slam_close(self) -> None:
         """Slam close of the regulation: pre-opening, then idle at the requested opening.

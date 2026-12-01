@@ -316,10 +316,17 @@ class BaseQuirk:
         state = self.underlying_state
         return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
-    def spawn(self, coro: Coroutine[Any, Any, Any], name: str) -> asyncio.Task:
-        """Run a background job, cancelled by :meth:`async_stop`."""
+    def spawn(
+        self, coro: Coroutine[Any, Any, Any], name: str, *, eager_start: bool = True
+    ) -> asyncio.Task:
+        """Run a background job, cancelled by :meth:`async_stop`.
+
+        With ``eager_start`` (the default of Home Assistant) the job runs at once
+        until it waits for something: pass False when the caller must hold the
+        task before the job runs, for example to let concurrent calls find it.
+        """
         task = self.hass.async_create_background_task(
-            coro, f"vtherm_quirks {name} {self.underlying_entity_id}"
+            coro, f"vtherm_quirks {name} {self.underlying_entity_id}", eager_start=eager_start
         )
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
