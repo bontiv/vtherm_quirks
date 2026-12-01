@@ -56,6 +56,7 @@ async def test_full_flow_with_detected_quirk(hass: HomeAssistant, kind: str) -> 
     assert list(selector_config["options"]) == [
         "none",
         "eurotronic_spzb0001",
+        "honeywell_evohome",
         "moes_trv601",
         "sonoff_trv_zbt",
         "sonoff_trvzb",

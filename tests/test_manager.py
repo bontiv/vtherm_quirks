@@ -10,6 +10,7 @@ from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from vtherm_api import (
     InterfaceFeatureManager,
+    InterfaceSetpointModifier,
     InterfaceUnderlyingHvacModeHook,
     InterfaceUnderlyingPowerHook,
     InterfaceValveCommandHook,
@@ -104,13 +105,58 @@ class BoomQuirk(RecordingQuirk):
         raise RuntimeError("boom")
 
 
+class SetpointQuirk(RecordingQuirk):
+    """Adds 1 °C to the regulated temperature."""
+
+    quirk_id: ClassVar[str] = "fake_setpoint"
+
+    def adjust_regulated_temperature(self, desired, regulation_step, command_cause):
+        self.calls.append(("setpoint", desired, regulation_step, command_cause))
+        return desired + 1
+
+
+class DoubleSetpointQuirk(SetpointQuirk):
+    """Doubles the regulated temperature."""
+
+    quirk_id: ClassVar[str] = "fake_double"
+
+    def adjust_regulated_temperature(self, desired, regulation_step, command_cause):
+        return desired * 2
+
+
+class BoomSetpointQuirk(SetpointQuirk):
+    """Fails in the setpoint hook."""
+
+    quirk_id: ClassVar[str] = "fake_boom_setpoint"
+
+    def adjust_regulated_temperature(self, desired, regulation_step, command_cause):
+        raise RuntimeError("boom")
+
+
+class NoneSetpointQuirk(SetpointQuirk):
+    """Keeps the value it receives."""
+
+    quirk_id: ClassVar[str] = "fake_none_setpoint"
+
+    def adjust_regulated_temperature(self, desired, regulation_step, command_cause):
+        return None
+
+
 @pytest.fixture(autouse=True)
 def fake_quirks(monkeypatch: pytest.MonkeyPatch) -> None:
     """Register the fake quirks next to the real ones."""
     monkeypatch.setattr(
         quirks_module,
         "QUIRKS",
-        (RecordingQuirk, PowerOnlyQuirk, BoomQuirk),
+        (
+            RecordingQuirk,
+            PowerOnlyQuirk,
+            BoomQuirk,
+            SetpointQuirk,
+            DoubleSetpointQuirk,
+            BoomSetpointQuirk,
+            NoneSetpointQuirk,
+        ),
     )
     RecordingQuirk.issues = []
 
@@ -347,3 +393,65 @@ async def test_quirk_can_request_an_issue_sync(hass: HomeAssistant) -> None:
     RecordingQuirk.issues = [QuirkIssue("open_window_enabled")]
     quirk.request_issue_sync()
     assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_manager_satisfies_the_setpoint_modifier_contract(hass: HomeAssistant) -> None:
+    """The manager implements the optional regulated temperature contract."""
+    manager, _, _ = await make_manager(hass, {A: conf("fake_all")})
+    assert isinstance(manager, InterfaceSetpointModifier)
+
+
+async def test_setpoint_goes_through_the_quirks_in_order(hass: HomeAssistant) -> None:
+    """Each quirk receives the value returned by the previous one."""
+    manager, _, _ = await make_manager(
+        hass, {A: conf("fake_setpoint"), B: conf("fake_double")}
+    )
+    await manager.start_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 12.0
+    assert manager.quirks[A].calls == [("setpoint", 5.0, 0.5, None)]
+
+
+async def test_setpoint_failing_quirk_keeps_the_previous_value(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A raising quirk is logged and skipped, the others still apply."""
+    manager, _, _ = await make_manager(
+        hass,
+        {
+            A: conf("fake_setpoint"),
+            B: conf("fake_boom_setpoint"),
+            "climate.c": conf("fake_double"),
+        },
+    )
+    await manager.start_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, "underlying_tracking") == 12.0
+    assert "fake_boom_setpoint" in caplog.text
+
+
+async def test_setpoint_none_keeps_the_value(hass: HomeAssistant) -> None:
+    """A quirk that returns None leaves the value unchanged."""
+    manager, _, _ = await make_manager(hass, {A: conf("fake_none_setpoint")})
+    await manager.start_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 5.0
+
+
+async def test_setpoint_ignores_quirks_without_the_hook_or_unconfigured(
+    hass: HomeAssistant,
+) -> None:
+    """Quirks that do not define the hook, or miss a role, do not change the value."""
+    manager, _, _ = await make_manager(
+        hass,
+        {A: conf("fake_all"), B: conf("fake_setpoint", main=None)},
+    )
+    await manager.start_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 5.0
+
+
+async def test_setpoint_is_untouched_before_start_and_after_stop(hass: HomeAssistant) -> None:
+    """The value goes through unchanged while the manager is not running."""
+    manager, _, _ = await make_manager(hass, {A: conf("fake_setpoint")})
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 5.0
+    await manager.start_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 6.0
+    manager.stop_listening()
+    assert manager.adjust_regulated_temperature(5.0, 0.5, None) == 5.0

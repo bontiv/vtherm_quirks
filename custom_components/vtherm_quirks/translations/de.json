@@ -55,7 +55,8 @@
           "keep_schedule": "Zeitplan des TRV behalten",
           "restore_setpoint": "Sollwert wiederherstellen",
           "pre_open": "Voröffnung vor dem vollständigen Schließen",
-          "slam_delay": "Dauer der Voröffnung"
+          "slam_delay": "Dauer der Voröffnung",
+          "min_setpoint": "Minimale gesendete Temperatur"
         },
         "data_description": {
           "temperature_source": "Temperaturquelle, die nach dem Kick wiederhergestellt wird. Remote nur wählen, wenn eine andere Automatisierung die externe Temperatur liefert: ihr letzter Wert wird dann wiederhergestellt.",
@@ -65,7 +66,8 @@
           "keep_schedule": "Akzeptiert das Zeitplan-Preset des TRV (auto), wenn das Thermostat heizt. Die anderen Presets werden immer korrigiert.",
           "restore_setpoint": "Wenn das TRV seinen Zeitplan verlässt, wird der Sollwert des Thermostats erneut geschrieben, falls der Zeitplan ihn geändert hat.",
           "pre_open": "Wenn das Thermostat das Ventil schließt, wird es zuerst auf diesen Wert geöffnet, damit der Motor es vollständig schließt. 0 schaltet das ab.",
-          "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird."
+          "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird.",
+          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet."
         }
       }
     },
@@ -123,7 +125,8 @@
           "keep_schedule": "Zeitplan des TRV behalten",
           "restore_setpoint": "Sollwert wiederherstellen",
           "pre_open": "Voröffnung vor dem vollständigen Schließen",
-          "slam_delay": "Dauer der Voröffnung"
+          "slam_delay": "Dauer der Voröffnung",
+          "min_setpoint": "Minimale gesendete Temperatur"
         },
         "data_description": {
           "temperature_source": "Temperaturquelle, die nach dem Kick wiederhergestellt wird. Remote nur wählen, wenn eine andere Automatisierung die externe Temperatur liefert: ihr letzter Wert wird dann wiederhergestellt.",
@@ -133,7 +136,8 @@
           "keep_schedule": "Akzeptiert das Zeitplan-Preset des TRV (auto), wenn das Thermostat heizt. Die anderen Presets werden immer korrigiert.",
           "restore_setpoint": "Wenn das TRV seinen Zeitplan verlässt, wird der Sollwert des Thermostats erneut geschrieben, falls der Zeitplan ihn geändert hat.",
           "pre_open": "Wenn das Thermostat das Ventil schließt, wird es zuerst auf diesen Wert geöffnet, damit der Motor es vollständig schließt. 0 schaltet das ab.",
-          "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird."
+          "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird.",
+          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet."
         }
       }
     },
@@ -150,7 +154,8 @@
         "moes_trv601": "Moes TRV801 / Tuya TRV601 (Zigbee2MQTT)",
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
-        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)"
+        "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)",
+        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)"
       }
     },
     "temperature_source": {

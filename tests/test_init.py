@@ -115,6 +115,21 @@ def test_hooks_available_with_the_installed_api() -> None:
     assert plugin.hooks_available()
 
 
+def test_hooks_available_does_not_require_the_setpoint_modifier() -> None:
+    """The setpoint hook is optional: the plugin loads without InterfaceSetpointModifier."""
+    import vtherm_api
+
+    assert "InterfaceSetpointModifier" not in plugin._REQUIRED_API_NAMES
+    api_without = {
+        name: object() for name in plugin._REQUIRED_API_NAMES
+    }
+    fake = type("FakeApi", (), api_without)
+    with patch.dict("sys.modules", {"vtherm_api": fake}):
+        assert not hasattr(fake, "InterfaceSetpointModifier")
+        assert plugin.hooks_available()
+    assert hasattr(vtherm_api, "InterfaceSetpointModifier")
+
+
 async def test_unload_after_started_does_not_remove_the_listener_twice(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
     """The started callback is already gone when the entry unloads: no error is logged."""
     add_vtherm_entry(hass, "vt1", name="One").mock_state(hass, ConfigEntryState.LOADED)

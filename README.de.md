@@ -13,13 +13,14 @@ Diese Integration ist eine Sammlung von Quirks für [Versatile Thermostat](https
 
 ## Funktionsweise
 
-VTherm ruft drei optionale Hooks rund um die Befehle auf, die es an seine zugrunde liegenden Entitäten sendet:
+VTherm ruft optionale Hooks rund um die Befehle auf, die es an seine zugrunde liegenden Entitäten sendet, und wenn es seine geregelte Temperatur berechnet:
 
 | Hook | Zeitpunkt |
 |---|---|
 | `async_before_underlying_hvac_mode` | Bevor `climate.set_hvac_mode` an ein zugrunde liegendes Climate gesendet wird |
 | `async_after_valve_command` | Nachdem die Öffnungs- und Schließgrade gesendet wurden (`over_climate` mit direkter Ventilsteuerung) |
 | `async_on_underlying_power` | Zu Beginn eines Zyklus, bei jeder Ventilaktualisierung und beim Stopp, für jede zugrunde liegende Entität |
+| `adjust_regulated_temperature` | Bei jeder Berechnung der geregelten Temperatur eines `over_climate`, vor dem Senden (synchron, ohne zugrunde liegende Entität) |
 
 Diese Integration registriert einen Feature-Manager pro VTherm. Der Manager leitet jeden Hook an den Quirk weiter, der an die betroffene Entität gebunden ist. Ein Quirk implementiert nur die Hooks, die er braucht, und ein Fehler in einem Quirk wird protokolliert, ohne VTherm oder die anderen Quirks zu stören.
 
@@ -28,6 +29,7 @@ Diese Integration registriert einen Feature-Manager pro VTherm. Der Manager leit
 | Quirk | Gerät | Integrationen | Seite |
 |---|---|---|---|
 | `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_spzb0001.md](docs/quirks/eurotronic_spzb0001.md) |
+| `honeywell_evohome` | Honeywell-Evohome-Zonen | RAMSES CC | [docs/quirks/honeywell_evohome.md](docs/quirks/honeywell_evohome.md) |
 | `moes_trv601` | Moes TRV801 / Tuya TRV601 | Zigbee2MQTT | [docs/quirks/moes_trv601.md](docs/quirks/moes_trv601.md) |
 | `sonoff_trv_zbt` | Sonoff TRV-ZBT (Gen2) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trv_zbt.md](docs/quirks/sonoff_trv_zbt.md) |
 | `sonoff_trvzb` | Sonoff TRVZB (Gen1) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trvzb.md](docs/quirks/sonoff_trvzb.md) |
