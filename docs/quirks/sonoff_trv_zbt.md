@@ -85,7 +85,9 @@ The slam close runs when the valve closes from an opening above 0 and below `pre
 5. Restore the temperature source.
 6. Return: VTherm sends `off` and the TRV moves the valve to the idle position, 0.
 
-VTherm cuts this hook after 10 seconds. The quirk ends the wait so that the hook returns within 9.5 seconds, keeping 0.5 s to restore the temperature source. With fast writes (Zigbee2MQTT), the full 9 s can be waited. With slow writes (ZHA waits for each Zigbee acknowledgement), the wait is shortened and a debug message is logged.
+VTherm cuts this hook after 10 seconds. The quirk ends the wait so that the hook returns within 9.5 seconds, keeping for the restoration of the temperature source the time one write took (at least 0.5 s). With fast writes (Zigbee2MQTT), the full 9 s can be waited. With slow writes (ZHA waits for each Zigbee acknowledgement), the wait is shortened and a debug message is logged. If VTherm cuts the hook anyway, the restoration of the temperature source still ends.
+
+The fake temperature makes the TRV heat, and VTherm sends `off` again when it sees this change while the hook runs. The slam close runs only once: the hooks that come meanwhile wait for it, and an `off` sent again once the valve is closed does not start another one.
 
 **In the regulation.** When the regulation closes the valve while the TRV stays in heat, the quirk takes over the write of VTherm and tells VTherm how long the sequence lasts (`slam_delay` + `pulse_delay` + 5 s), so that the valve is not repaired in the meantime. The sequence runs in the background:
 
