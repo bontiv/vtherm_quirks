@@ -116,7 +116,18 @@ class BaseQuirk:
         async def async_after_valve_command(self, command: ValveCommand) -> None: ...
         async def async_on_underlying_power(self, command: UnderlyingPowerCommand) -> None: ...
 
-    Hooks must return quickly (the core cuts them after 10 seconds): a long
+    One more optional hook adjusts the regulated temperature of the whole
+    VTherm (contract ``InterfaceSetpointModifier``). It is a plain function,
+    it receives no entity id and must not block::
+
+        def adjust_regulated_temperature(
+            self, desired, regulation_step, command_cause
+        ) -> float | None: ...
+
+    It returns the temperature to send, or None to keep ``desired``. The core
+    rounds the result to ``regulation_step`` afterwards.
+
+    The asynchronous hooks must return quickly (the core cuts them after 10 seconds): a long
     treatment runs in a background task started with :meth:`spawn`.
 
     The default :meth:`async_start` calls :meth:`on_underlying_state` on each

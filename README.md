@@ -16,13 +16,14 @@ This integration is a collection of quirks for [Versatile Thermostat](https://gi
 
 ## How it works
 
-VTherm calls three optional hooks around the commands it sends to its underlying entities:
+VTherm calls optional hooks around the commands it sends to its underlying entities, and when it computes its regulated temperature:
 
 | Hook | When |
 |---|---|
 | `async_before_underlying_hvac_mode` | Before `climate.set_hvac_mode` is sent to an underlying climate |
 | `async_after_valve_command` | After the opening and closing degrees are sent (`over_climate` with direct valve control) |
 | `async_on_underlying_power` | At the start of a cycle, on each valve update, and on stop, for each underlying |
+| `adjust_regulated_temperature` | Each time an `over_climate` computes its regulated temperature, before it is sent (synchronous, no underlying) |
 
 This integration registers one feature manager per VTherm. The manager forwards each hook to the quirk bound to the underlying concerned. A quirk only implements the hooks it needs, and an error in a quirk is logged without disturbing VTherm or the other quirks.
 
@@ -31,6 +32,7 @@ This integration registers one feature manager per VTherm. The manager forwards 
 | Quirk | Device | Integrations | Page |
 |---|---|---|---|
 | `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_spzb0001.md](docs/quirks/eurotronic_spzb0001.md) |
+| `honeywell_evohome` | Honeywell Evohome zones | RAMSES CC | [docs/quirks/honeywell_evohome.md](docs/quirks/honeywell_evohome.md) |
 | `moes_trv601` | Moes TRV801 / Tuya TRV601 | Zigbee2MQTT | [docs/quirks/moes_trv601.md](docs/quirks/moes_trv601.md) |
 | `sonoff_trv_zbt` | Sonoff TRV-ZBT (Gen2) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trv_zbt.md](docs/quirks/sonoff_trv_zbt.md) |
 | `sonoff_trvzb` | Sonoff TRVZB (Gen1) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trvzb.md](docs/quirks/sonoff_trvzb.md) |
