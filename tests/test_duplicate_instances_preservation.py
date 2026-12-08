@@ -131,13 +131,18 @@ async def test_closing_alone_is_restored_then_reported_through_the_manager(
 
 
 # ---------------------------------------------------------------------------
-# 3.3: slam close and _supersede_slam
+# 3.3: slam close, and a new opening during the slam
+#
+# The slam close runs before the core writes the valve (async_before_valve_write):
+# the core writes nothing for the close, and a new opening cancels the slam and
+# is written by the core. pre_open=99 keeps the slam for these previous openings.
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("previous", [1, 30, 98])
 async def test_slam_close_writes(hass: HomeAssistant, previous: int) -> None:
     sim = TrvzbSim(hass).setup(opening=str(previous), closing=str(100 - previous))
-    quirk = await started(hass, sim)
+    quirk = await started(hass, sim, pre_open=99)
     await send(quirk, 0)
+    assert quirk.core_writes == []
     assert sim.calls == [sim.opening(99), sim.closing(1)]
     await advance(hass, 3)
     assert len(sim.calls) == 2
@@ -151,17 +156,18 @@ async def test_slam_close_writes(hass: HomeAssistant, previous: int) -> None:
 @pytest.mark.parametrize("reopen", [1, 40, 100])
 async def test_supersede_slam_writes(hass: HomeAssistant, reopen: int) -> None:
     sim = TrvzbSim(hass).setup(opening="30", closing="70")
-    quirk = await started(hass, sim)
+    quirk = await started(hass, sim, pre_open=99)
     await send(quirk, 0)
     await send(quirk, reopen)
+    # The core writes the new opening, the quirk the closing degree that goes with it.
+    assert quirk.core_writes == [reopen]
     assert sim.calls == [
         sim.opening(99),
         sim.closing(1),
-        sim.opening(reopen),
         sim.closing(100 - reopen),
     ]
     await advance(hass, 6)
-    assert len(sim.calls) == 4
+    assert len(sim.calls) == 3
     await quirk.async_stop()
 
 
