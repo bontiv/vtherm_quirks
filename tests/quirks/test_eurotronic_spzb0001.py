@@ -123,6 +123,9 @@ def make_device(
     [
         ("Spirit Zigbee wireless heater thermostat", "SPZB0001"),
         ("Spirit Zigbee wireless heater thermostat (SPZB0001)", None),
+        ("Comet Zigbee wireless heater thermostat (COZB0001)", None),
+        ("Comet Zigbee wireless heater thermostat", "COZB0001"),
+        ("Comet Zigbee wireless heater thermostat (COZB0001)", "SPZB0001"),  # the Comet reports SPZB0001
     ],
 )
 async def test_match_device(hass: HomeAssistant, model, model_id) -> None:
@@ -136,7 +139,9 @@ async def test_match_device(hass: HomeAssistant, model, model_id) -> None:
     "manufacturer,model,model_id,domain",
     [
         ("Eurotronic", "SPZB0001", None, "zha"),  # ZHA exposes neither entity
+        ("Eurotronic", "COZB0001", None, "zha"),
         ("Eurotronic", "Spirit Z-Wave", None, "mqtt"),
+        ("SONOFF", "COZB0001", None, "mqtt"),
         ("SONOFF", "TRVZB", "SPZB0001", "mqtt"),
         (None, None, None, "mqtt"),
     ],
@@ -199,6 +204,16 @@ async def test_startup(hass: HomeAssistant, infos, initial: str, expected: list[
     await quirk.async_start()
     await flush()
     assert [value for kind, value in sim.calls if kind == "mode"] == expected
+
+
+async def test_comet_gets_the_same_mode_control(hass: HomeAssistant) -> None:
+    device = make_device(hass, model="Comet Zigbee wireless heater thermostat (COZB0001)", model_id=None)
+    assert detect_quirk(device, spirit_infos()) is EurotronicSpzb0001Quirk
+    sim = SpiritSim(hass).setup(mode="2")
+    quirk, _ = make_quirk(hass)
+    await quirk.async_start()
+    await flush()
+    assert [value for kind, value in sim.calls if kind == "mode"] == ["1"]
 
 
 async def test_leaving_off_rewrites_the_mode(hass: HomeAssistant) -> None:

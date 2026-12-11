@@ -28,7 +28,7 @@ Cette intégration enregistre un feature manager par VTherm. Le manager transmet
 
 | Quirk | Appareil | Intégrations | Page |
 |---|---|---|---|
-| `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_spzb0001.md](docs/quirks/eurotronic_spzb0001.md) |
+| `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001), Comet Zigbee (COZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_spzb0001.md](docs/quirks/eurotronic_spzb0001.md) |
 | `honeywell_evohome` | Zones Honeywell Evohome | RAMSES CC | [docs/quirks/honeywell_evohome.md](docs/quirks/honeywell_evohome.md) |
 | `moes_trv601` | Moes TRV801 / Tuya TRV601 | Zigbee2MQTT | [docs/quirks/moes_trv601.md](docs/quirks/moes_trv601.md) |
 | `sonoff_trv_zbt` | Sonoff TRV-ZBT (Gen2) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trv_zbt.md](docs/quirks/sonoff_trv_zbt.md) |
