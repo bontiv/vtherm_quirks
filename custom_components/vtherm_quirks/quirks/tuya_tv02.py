@@ -161,6 +161,10 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
     def _is_zha(self) -> bool:
         state = self.underlying_state
         modes = [] if state is None else state.attributes.get("preset_modes") or []
+        # The MQTT climate of Home Assistant puts "none" first in the presets:
+        # the Zigbee2MQTT names are checked before the ZHA ones.
+        if Z2M_MANUAL in modes or Z2M_SCHEDULE in modes:
+            return False
         return ZHA_MANUAL in modes or ZHA_SCHEDULE in modes
 
     def _manual(self) -> str:
