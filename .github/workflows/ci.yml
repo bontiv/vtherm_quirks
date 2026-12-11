@@ -1,43 +1,69 @@
+# Validate and test every push to main, to a branch release/**, every pull request, and once a week. A push to another branch with a
+# pull request runs once, through the pull request. The release workflow calls this one, so a release runs the same jobs.
+# The weekly run catches new rules of HACS and hassfest, and new releases of Home Assistant and vtherm_api, between commits.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
   pull_request:
   schedule:
     - cron: "0 0 * * 1"
+  workflow_call:
+
+# A new commit on a reference cancels the run that is still going for it, except on the default branch, whose runs are all kept.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+# Read-only. No job needs more, and a pull request from a fork gets no secret and a read-only token whatever this says.
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"
 
 jobs:
-  validate:
-    name: HACS and hassfest
+  hacs:
+    name: hacs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: HACS validation
-        uses: hacs/action@main
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hacs/action@main
         with:
           category: integration
+          # The check "brands" asks for the integration to be in the repository home-assistant/brands, which does not accept
+          # custom integrations.
           ignore: brands
+          # The comment on a pull request needs a right to write that this workflow does not have.
+          comment: "false"
 
-      - name: Hassfest validation
-        uses: home-assistant/actions/hassfest@master
-
-  tests:
-    name: Tests
+  hassfest:
+    name: hassfest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7.0.1
         with:
-          python-version: "3.14"
+          persist-credentials: false
+      # Validates manifest.json, the translations and the structure of the integration, as Home Assistant does for its own.
+      - uses: home-assistant/actions/hassfest@master
+
+  python:
+    name: python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements_test.txt
-
       # vtherm_api 0.10.0 (underlying hooks and before-write contracts) must be published on PyPI.
-      - name: Install requirements
+      - name: Install the dependencies
         run: python -m pip install -r requirements_test.txt
-
-      - name: Run tests
+      - name: Run the tests
         run: python -m pytest -q --timeout=60

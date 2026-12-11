@@ -185,3 +185,23 @@ pytest
 ## Documentation
 
 Add `docs/quirks/<quirk_id>.md` (why the quirk exists, supported setups, device and VTherm settings, options, how to verify it) and a line in the quirks table of `README.md`, `README.fr.md` and `README.de.md`. If a section of the page would only hold a single callout, write it as plain text instead.
+
+Add a line under `## [Unreleased]` of `CHANGELOG.md` for any change a user or a contributor would notice.
+
+## Releasing
+
+The repository is the source of the version: a release commit sets it, and the tag only starts the release. The step-by-step procedure is the skill [`.claude/skills/release/SKILL.md`](.claude/skills/release/SKILL.md).
+
+- **Tag**: `v<major>.<minor>.<patch>` with an optional pre-release suffix (`v0.3.0`, `v0.3.0-beta2`, `v1.0.0-rc.1`), no build metadata, no PEP 440 form such as `v0.4.0.alpha1`. A tag with a suffix gives a pre-release. A stable tag must be on the history of `main`.
+- **Release commit** `chore: release <version>`: sets the `version` of `custom_components/vtherm_quirks/manifest.json` and turns the content of `## [Unreleased]` of `CHANGELOG.md` into a `## [<version>]` section. It is pushed to a branch `release/<version>`, where the CI runs, then `main` is fast-forwarded to it and the same commit is tagged.
+- **What `.github/workflows/release.yml` does**: `validate` checks the tag format, that the tag equals the manifest version, that a stable tag is on `main`, and that the changelog has a non-empty section for the version; `ci` runs `ci.yml` (`hacs`, `hassfest`, `python`); `package` builds `vtherm_quirks.zip` with `scripts/package_release.sh`; `publish` creates the GitHub Release, published and not a draft, with the changelog section followed by the notes that GitHub generates. A rerun on an existing Release only replaces the archive. The workflow never changes a file, a branch or a tag.
+
+Check locally before tagging:
+
+```bash
+RELEASE_TAG=v<version> python scripts/validate_release_tag.py
+RELEASE_TAG=v<version> python scripts/extract_changelog_notes.py
+bash scripts/package_release.sh
+```
+
+A tag that failed is never moved or deleted: release the next version instead.
