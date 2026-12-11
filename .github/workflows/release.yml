@@ -1,21 +1,13 @@
+# Publish a version from a tag `v<major>.<minor>.<patch>[-prerelease]`: validate the tag against the repository, run the CI, build the
+# archive of HACS, then create the GitHub Release. The version is bumped by a release commit before tagging: this workflow never changes
+# a file, a branch or a tag. See the section "Releasing" of CONTRIBUTING.md.
 name: Release
 
-# Runs when a tag looking like "v<major>.<minor>.<patch>[...]" is pushed.
-# The GitHub filter is only a coarse pre-filter: the "check" job validates the
-# tag name before anything is changed. It accepts Semantic Versioning
-# ("v0.1.0", "v0.1.0-beta.1") and the PEP 440 forms on a <major>.<minor>.<patch>
-# core ("v0.1.0.alpha1", "v0.1.0rc1", "v0.1.0.dev3"), which are the versions
-# Home Assistant accepts in manifest.json (AwesomeVersion SEMVER and PEP440).
-#
-# No release loop: when manifest.json has to be fixed, the bump commit and the
-# moved tag are pushed with GITHUB_TOKEN, and pushes made with GITHUB_TOKEN never
-# trigger a new workflow run. Even if that token were swapped for a PAT, the
-# next run would find the manifest already up to date and push nothing.
 on:
   push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+*"
+    tags: ["v*"]
 
+# Two runs of the same tag (a push, then a manual rerun) must not race on the creation of the Release.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -23,208 +15,92 @@ concurrency:
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash
+env:
+  PYTHON_VERSION: "3.14"
 
 jobs:
-  check:
-    name: Check tag name
+  validate:
+    name: validate
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.semver.outputs.version }}
-      prerelease: ${{ steps.semver.outputs.prerelease }}
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+      on_main: ${{ steps.tag.outputs.on_main }}
     steps:
-      - name: Validate version
-        id: semver
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          num='(0|[1-9][0-9]*)'
-          core="v${num}\.${num}\.${num}"
-          # Semantic Versioning: groups 4 = pre-release, 6 = build metadata.
-          ident='[0-9A-Za-z-]+'
-          semver_re="^${core}(-${ident}(\.${ident})*)?(\+${ident}(\.${ident})*)?$"
-          # PEP 440 as AwesomeVersion reads it: groups 4 = pre-release,
-          # 7 = post-release, 10 = development release, 13 = local version.
-          pep440_re="^${core}([-_.]?(alpha|beta|c|pre|preview|a|b|rc)${num})?([-_.]?(post|r|rev)${num})?([-_.]?(d|dev)${num})?(\+[a-z0-9]+([-_.][a-z0-9]+)*)?$"
-
-          if [[ "$TAG" =~ $semver_re ]]; then
-            prerelease=$([ -n "${BASH_REMATCH[4]}" ] && echo true || echo false)
-            echo "Tag $TAG is a semantic version."
-          elif [[ "$TAG" =~ $pep440_re ]]; then
-            prerelease=$([ -n "${BASH_REMATCH[4]}${BASH_REMATCH[10]}" ] && echo true || echo false)
-            echo "Tag $TAG is a PEP 440 version."
-          else
-            echo "::notice::Tag $TAG is not a version prefixed with 'v' (SemVer or PEP 440), no release is made."
-            exit 0
-          fi
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-          echo "Pre-release: $prerelease"
-
-  release:
-    name: Build draft release
-    needs: check
-    if: needs.check.outputs.version != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      TAG: ${{ github.ref_name }}
-      VERSION: ${{ needs.check.outputs.version }}
-      PRERELEASE: ${{ needs.check.outputs.prerelease }}
-      MANIFEST: custom_components/vtherm_quirks/manifest.json
-      ZIP_NAME: vtherm_quirks.zip
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-    steps:
-      - uses: actions/checkout@v4
+      # The whole history, to tell whether the commit of the tag is in main.
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Configure git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # actions/checkout may store an annotated tag as a lightweight one:
-          # fetch it again to keep the original tag object.
-          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
-
-      - name: Find tagged commit and previous release
-        id: refs
-        run: |
-          tag_object=$(git rev-parse "refs/tags/${TAG}")
-          tagged_sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
-          # Closest version tag strictly before the tagged commit (fewest
-          # commits in between). A stable release is compared with the
-          # previous stable one, a pre-release with any previous version.
-          num='(0|[1-9][0-9]*)'
-          version_re="^v${num}\.${num}\.${num}"
-          if [ "$PRERELEASE" != "true" ]; then
-            version_re="${version_re}([-_.]?(post|r|rev)${num})?(\+[0-9A-Za-z._-]+)?$"
-          fi
-          previous=""
-          distance=""
-          while read -r candidate; do
-            [ -n "$candidate" ] || continue
-            count=$(git rev-list --count "${candidate}..${tagged_sha}")
-            if [ -z "$distance" ] || [ "$count" -lt "$distance" ]; then
-              previous=$candidate
-              distance=$count
-            fi
-          done < <(git -c versionsort.suffix=- tag --list 'v*' \
-              --merged "$tagged_sha" --no-contains "$tagged_sha" --sort=-v:refname \
-            | grep -E "$version_re" || true)
-          {
-            echo "tag_object=$tag_object"
-            echo "tagged_sha=$tagged_sha"
-            echo "previous=$previous"
-          } >> "$GITHUB_OUTPUT"
-          echo "Tagged commit: $tagged_sha"
-          echo "Previous release tag: ${previous:-<none>}"
-
-      - name: Sync manifest version and move the tag
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Validate the tag and the version of the manifest
+        id: tag
         env:
-          TAG_OBJECT: ${{ steps.refs.outputs.tag_object }}
-          TAGGED_SHA: ${{ steps.refs.outputs.tagged_sha }}
-        run: |
-          current=$(jq -r '.version' "$MANIFEST")
-          if [ "$current" = "$VERSION" ]; then
-            echo "manifest.json already has version $VERSION, the tag is left as is."
-            exit 0
-          fi
-
-          echo "manifest.json has version $current, setting it to $VERSION."
-          # Edit the line in place to keep the file formatting.
-          sed -E -i "s/(\"version\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")/\1${VERSION}\2/" "$MANIFEST"
-          if [ "$(jq -r '.version' "$MANIFEST")" != "$VERSION" ]; then
-            echo "::error::Could not update the version in $MANIFEST."
-            exit 1
-          fi
-
-          git add "$MANIFEST"
-          git commit -m "chore(release): set manifest version to ${VERSION}"
-
-          # Keep an annotated tag annotated, with its original message.
-          if [ "$(git cat-file -t "refs/tags/${TAG}")" = "tag" ]; then
-            message=$(git tag --list --format='%(contents:subject)%0a%0a%(contents:body)' "$TAG")
-            git tag --force --annotate "$TAG" --message "${message:-$TAG}"
-          else
-            git tag --force "$TAG"
-          fi
-
-          # The lease makes the push fail if someone moved the tag meanwhile.
-          git push --force-with-lease="refs/tags/${TAG}:${TAG_OBJECT}" origin "refs/tags/${TAG}"
-          echo "::notice::Tag $TAG moved to $(git rev-parse HEAD) with manifest version $VERSION."
-
-          # Best effort: bring the bump to the default branch when it is a fast-forward.
-          if [ "$(git rev-parse "origin/${DEFAULT_BRANCH}")" = "$TAGGED_SHA" ]; then
-            git push origin "HEAD:refs/heads/${DEFAULT_BRANCH}" \
-              || echo "::warning::Could not push the manifest bump to ${DEFAULT_BRANCH}, update it by hand."
-          else
-            echo "::warning::${DEFAULT_BRANCH} is not on the tagged commit, the manifest bump is only on tag ${TAG}."
-          fi
-
-      - name: Build HACS zip
-        run: |
-          cd custom_components/vtherm_quirks
-          zip -r -X "${GITHUB_WORKSPACE}/${ZIP_NAME}" . -x '*__pycache__*' '*.pyc'
-          cd "$GITHUB_WORKSPACE"
-          unzip -l "$ZIP_NAME"
-          if [ "$(unzip -p "$ZIP_NAME" manifest.json | jq -r '.version')" != "$VERSION" ]; then
-            echo "::error::The zip manifest.json does not have version $VERSION."
-            exit 1
-          fi
-
-      - name: Write release notes
+          # The tag goes through the environment and is never written in the script.
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python scripts/validate_release_tag.py
+      # The text of the Release starts with the section of the version in the changelog, so a missing or empty section stops the run now.
+      - name: Check that the changelog has a section for the version
         env:
-          PREVIOUS: ${{ steps.refs.outputs.previous }}
-          TAGGED_SHA: ${{ steps.refs.outputs.tagged_sha }}
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          if [ -n "$PREVIOUS" ]; then
-            range="${PREVIOUS}..${TAGGED_SHA}"
-          else
-            range="$TAGGED_SHA"
-          fi
-          commits=$(git log --no-merges --pretty=format:'- %s (%h)' "$range")
-          {
-            if [ -n "$PREVIOUS" ]; then
-              echo "## Changes since ${PREVIOUS}"
-            else
-              echo "## Changes"
-            fi
-            echo
-            echo "${commits:-- No changes.}"
-            if [ -n "$PREVIOUS" ]; then
-              echo
-              echo "**Full changelog**: ${REPO_URL}/compare/${PREVIOUS}...${TAG}"
-            fi
-          } > release-notes.md
-          cat release-notes.md
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python scripts/extract_changelog_notes.py
 
-      - name: Create draft release
+  ci:
+    name: ci
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    name: package
+    needs: [validate, ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the archive of HACS
+        run: bash scripts/package_release.sh
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-archive
+          path: dist/vtherm_quirks.zip
+          if-no-files-found: error
+
+  publish:
+    name: publish
+    needs: [validate, package]
+    runs-on: ubuntu-latest
+    # The only job that can write in the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-archive
+      - name: Create the GitHub Release, or replace its archive
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
         run: |
-          flags=()
-          if [ "$PRERELEASE" = "true" ]; then
-            flags+=(--prerelease)
-          fi
-
-          if is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null); then
-            if [ "$is_draft" != "true" ]; then
-              echo "::error::Release $TAG is already published, it is left untouched."
-              exit 1
-            fi
-            echo "Draft release $TAG already exists, updating it."
-            gh release upload "$TAG" "$ZIP_NAME" --clobber
-            gh release edit "$TAG" --notes-file release-notes.md "${flags[@]}"
+          if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            # A rerun only repairs the archive: the text, the draft state and the pre-release flag stay as they are.
+            gh release upload "$RELEASE_TAG" vtherm_quirks.zip --clobber
           else
-            gh release create "$TAG" "$ZIP_NAME" \
-              --draft \
-              --verify-tag \
-              --title "$TAG" \
-              --notes-file release-notes.md \
-              "${flags[@]}"
+            # The section of the changelog comes first, then GitHub appends the merged changes, their authors and the new contributors.
+            NOTES_FILE="$RUNNER_TEMP/release-notes.md" python scripts/extract_changelog_notes.py
+            flags=(--notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes --verify-tag)
+            if [ "$PRERELEASE" = "true" ]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$RELEASE_TAG" vtherm_quirks.zip --title "$RELEASE_TAG" "${flags[@]}"
           fi
