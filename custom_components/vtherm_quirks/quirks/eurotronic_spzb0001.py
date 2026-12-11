@@ -1,8 +1,11 @@
-"""Quirk of the Eurotronic Spirit Zigbee (SPZB0001) under Zigbee2MQTT.
+"""Quirk of the Eurotronic Spirit Zigbee (SPZB0001) and Comet Zigbee (COZB0001) under Zigbee2MQTT.
 
-The Spirit only follows ``valve_position`` when its ``trv_mode`` is ``1``. In
-mode ``2`` (the default) it regulates on its own setpoint and ignores the
-position. Zigbee2MQTT does not configure the reporting of these two
+Both models share one Zigbee2MQTT converter, so one quirk covers them. The id
+stays ``eurotronic_spzb0001`` so that existing config entries keep working.
+
+The Spirit and the Comet only follow ``valve_position`` when their ``trv_mode``
+is ``1``. In mode ``2`` (the default) they regulate on their own setpoint and
+ignore the position. Zigbee2MQTT does not configure the reporting of these two
 attributes: their state in Home Assistant is what was last written, so a
 device back in mode 2 by itself stays invisible.
 
@@ -54,6 +57,9 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 EUROTRONIC_MANUFACTURER = "EUROTRONIC"  # verified
 SPZB0001_MODEL = "SPZB0001"  # verified: Z2M model id, or "(SPZB0001)" in older models
+# verified: Z2M model of the Comet. Its Zigbee model id is also SPZB0001, so it may match on that too.
+COZB0001_MODEL = "COZB0001"
+SUPPORTED_MODELS = (SPZB0001_MODEL, COZB0001_MODEL)
 
 TRV_MODE_VALVE = "1"  # verified: the valve follows valve_position
 TRV_MODE_AUTO = "2"  # verified: internal regulation (default)
@@ -83,10 +89,10 @@ _ROLE_SPECS: tuple[RoleSpec, ...] = (
 
 
 class EurotronicSpzb0001Quirk(BaseQuirk):
-    """Keeps the trv_mode of the Spirit Zigbee in line with the valve control of VTherm."""
+    """Keeps the trv_mode of the Spirit and Comet Zigbee in line with the valve control of VTherm."""
 
     quirk_id: ClassVar[str] = "eurotronic_spzb0001"
-    title: ClassVar[str] = "Eurotronic Spirit Zigbee SPZB0001 (Zigbee2MQTT)"
+    title: ClassVar[str] = "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)"
     underlying_types: ClassVar[frozenset[str]] = frozenset({UNDERLYING_CLIMATE})
     vtherm_scopes: ClassVar[frozenset[str]] = frozenset({SCOPE_OVER_CLIMATE})
 
@@ -95,14 +101,14 @@ class EurotronicSpzb0001Quirk(BaseQuirk):
     # ------------------------------------------------------------------
     @classmethod
     def match_device(cls, device: DeviceEntry) -> bool:
-        """True for an Eurotronic SPZB0001 paired with Zigbee2MQTT."""
+        """True for an Eurotronic SPZB0001 or COZB0001 paired with Zigbee2MQTT."""
         if (device.manufacturer or "").strip().upper() != EUROTRONIC_MANUFACTURER:
             return False
         if not is_z2m(device):
             return False
         model = (device.model or "").upper()
         model_id = (getattr(device, "model_id", None) or "").upper()
-        return SPZB0001_MODEL in model or SPZB0001_MODEL in model_id
+        return any(name in model or name in model_id for name in SUPPORTED_MODELS)
 
     @classmethod
     def discover_entities(
