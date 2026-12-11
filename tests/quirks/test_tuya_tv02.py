@@ -20,7 +20,8 @@ from custom_components.vtherm_quirks.quirks.tuya_tv02 import TuyaTv02Quirk
 
 from ..common import CLIMATE, VTHERM_ENTITY_ID, FakeRuntime, flush, vtherm_entry_infos
 
-Z2M_PRESETS = ["manual", "auto", "holiday"]
+# Home Assistant (MQTT climate) puts "none" first in the presets of Zigbee2MQTT.
+Z2M_PRESETS = ["none", "auto", "manual", "holiday"]
 ZHA_PRESETS = ["none", "schedule", "holiday", "frost protect"]
 
 
@@ -229,6 +230,26 @@ async def test_correction(hass: HomeAssistant, preset: str) -> None:
     sim.set(preset)
     await flush()
     assert sim.presets_sent() == ["manual"]
+
+
+async def test_z2m_manual_with_none_in_presets(hass: HomeAssistant) -> None:
+    """Issue #15: "none" in the Zigbee2MQTT presets does not mean ZHA."""
+    quirk, sim, _, _ = make_quirk(hass)
+    sim.set("manual")
+    await quirk.async_start()
+    sim.set("manual", temperature=21.0)
+    await flush()
+    assert sim.calls == []
+    assert "preset_keeps_changing" not in [issue.key for issue in quirk.check_configuration()]
+
+
+async def test_correction_under_zha(hass: HomeAssistant) -> None:
+    quirk, sim, _, _ = make_quirk(hass, presets=ZHA_PRESETS)
+    sim.set("none")
+    await quirk.async_start()
+    sim.set("schedule")
+    await flush()
+    assert sim.presets_sent() == ["none"]
 
 
 async def test_keep_schedule(hass: HomeAssistant) -> None:
