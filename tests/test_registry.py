@@ -108,6 +108,10 @@ def test_compatible_quirks() -> None:
         TuyaTv02Quirk,
     ]
     assert compatible_quirks({"thermostat_type": "thermostat_over_switch"}) == []
+    # over_valve: only the Eurotronic quirk drives a valve_position underlying.
+    assert compatible_quirks({"thermostat_type": "thermostat_over_valve"}) == [
+        EurotronicSpzb0001Quirk
+    ]
 
 
 @pytest.mark.parametrize("kind", ["z2m", "zha"])

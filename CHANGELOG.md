@@ -5,7 +5,20 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 ## [Unreleased]
 
 ### Added
-- The quirk `eurotronic_spzb0001` also detects the Eurotronic Comet Zigbee (COZB0001) under Zigbee2MQTT, with the same behavior as for the Spirit. The quirk id does not change. For the quirk to see a reset of `trv_mode` after a battery pull, the reporting of `trv_mode` and `valve_position` must be configured in Zigbee2MQTT: see `docs/quirks/eurotronic_spzb0001.md`.
+- The quirk `eurotronic_spzb0001` also detects the Eurotronic Comet Zigbee (COZB0001) under Zigbee2MQTT. The quirk id does not change.
+- `eurotronic_spzb0001` supports `over_valve` thermostats whose underlying is the `valve_position` of a Spirit or a Comet: it keeps
+  `trv_mode` on 1 and writes the current opening again after a reset.
+- `eurotronic_spzb0001`, `over_climate` with direct valve control: about 5 seconds after a `heat` command of Versatile Thermostat, the
+  quirk writes `trv_mode` 1 again, because a Comet leaves mode 1 on `heat` and `off`. These writes have their own limit, and the quirk
+  stops when the thermostat keeps sending the same mode while the TRV shows `auto`.
+- Repair issue `comet_loop_settings`: a Comet on `over_climate` with "Repair incorrect state" or "Follow underlying changes" / Follow
+  Device Changes on.
+- For the quirk to see a reset of `trv_mode` after a battery pull, the reporting of `trv_mode` and `valve_position` must be configured
+  in Zigbee2MQTT; a reset is seen at the next report. See `docs/quirks/eurotronic_spzb0001.md`.
+
+### Changed
+- `eurotronic_spzb0001`, `over_climate`: the quirk writes no `trv_mode` while the thermostat is off or its state is not known yet,
+  for the Spirit as for the Comet. It still writes it before the thermostat leaves OFF.
 
 ### Fixed
 - Tuya TV02: under Zigbee2MQTT the quirk took the valve for a ZHA one, because Home Assistant adds the preset `none`, and kept setting

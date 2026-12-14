@@ -220,7 +220,11 @@
     },
     "trv_mode_keeps_changing": {
       "title": "Le mode de la TRV change sans cesse",
-      "description": "{name} : le quirk {quirk} n'arrive pas à garder le mode de {underlying} sur {mode}, il est maintenant {current}. Le quirk a arrêté de le corriger après 3 essais en une heure. Cherchez ce qui le change. Le quirk reprend quand le thermostat sort d'OFF."
+      "description": "{name} : le quirk {quirk} n'arrive pas à garder le mode de {underlying} sur {mode}, il est maintenant {current}. Le quirk a arrêté de le corriger : il a changé 3 fois en une heure, ou le thermostat a renvoyé sans cesse le même mode ou trop souvent pendant que la TRV repassait en auto. Cherchez ce qui le change. Le quirk reprend quand le thermostat sort d'OFF."
+    },
+    "comet_loop_settings": {
+      "title": "Réglage qui boucle avec la Comet",
+      "description": "{name} : {underlying} est une Eurotronic Comet en contrôle direct de la vanne. Sur cet appareil, les commandes heat et off du thermostat font sortir la TRV du mode 1, et ces réglages font renvoyer le mode sans cesse par le thermostat : {settings}. Désactivez-les (« Réparer l'état incorrect » dans les réglages avancés, « Suivre les changements du sous-jacent » ou Follow Device Changes). Sinon le quirk s'arrête après quelques boucles (quirk {quirk})."
     },
     "valve_scale_percent": {
       "title": "Échelle d'ouverture de la vanne en pourcentage",
