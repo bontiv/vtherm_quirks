@@ -24,6 +24,7 @@ from homeassistant.helpers.selector import BooleanSelector
 
 from ..const import HVAC_OFF, SCOPE_OVER_CLIMATE, UNDERLYING_CLIMATE
 from ._tuya_preset import TuyaPresetQuirk
+from ._vtherm_settings import follow_underlying_setting
 from .base import EntityRole, QuirkIssue, clamp_temperature, to_float
 
 if TYPE_CHECKING:
@@ -244,7 +245,7 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
     def check_configuration(self) -> list[QuirkIssue]:
         """Report the following of the underlying setpoint and the open window detection."""
         issues: list[QuirkIssue] = []
-        if self._over_climate_attributes().get("follow_underlying_temp_change") is True:
+        if follow_underlying_setting(self.hass, self.runtime):
             issues.append(QuirkIssue(ISSUE_FOLLOW_UNDERLYING))
         window = self.entities.get(ROLE_OPEN_WINDOW)
         state = self.hass.states.get(window) if window else None

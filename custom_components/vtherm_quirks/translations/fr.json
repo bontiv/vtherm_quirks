@@ -216,7 +216,7 @@
     },
     "follow_underlying_enabled": {
       "title": "Suivi de la consigne du sous-jacent activé",
-      "description": "{name} : le thermostat suit les changements de consigne de {underlying}. Avec le quirk {quirk}, une consigne écrite par le programme de la TRV peut alors être prise pour un changement de l'utilisateur. Désactivez « Suivre les changements de température du sous-jacent » dans le thermostat."
+      "description": "{name} : le thermostat suit les changements de consigne de {underlying}. Avec le quirk {quirk}, une consigne écrite par le programme de la TRV peut alors être prise pour un changement de l'utilisateur. Désactivez « Suivre les changements de température du sous-jacent » dans le thermostat ou, avec le plugin Follow Device Changes, éteignez son interrupteur pour ce thermostat."
     },
     "trv_mode_keeps_changing": {
       "title": "Le mode de la TRV change sans cesse",

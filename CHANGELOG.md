@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 ### Fixed
 - Tuya TV02: under Zigbee2MQTT the quirk took the valve for a ZHA one, because Home Assistant adds the preset `none`, and kept setting
   `none` instead of `manual` until the repair `preset_keeps_changing` (#15).
+- Tuya TV02: the repair `follow_underlying_enabled` also sees the switch of the Follow Device Changes plugin, which replaces
+  "Follow underlying temperature changes" in recent Versatile Thermostat cores. The setting of older cores is still read.
 
 ## [0.3.0]
 The stable release of 0.3.0-beta1, with a new release process. Nothing changes in the integration since 0.3.0-beta1.
