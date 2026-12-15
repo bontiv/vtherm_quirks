@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Added
+- The quirk `eurotronic_spzb0001` also detects the Eurotronic Comet Zigbee (COZB0001) under Zigbee2MQTT, with the same behavior as for the Spirit. The quirk id does not change. For the quirk to see a reset of `trv_mode` after a battery pull, the reporting of `trv_mode` and `valve_position` must be configured in Zigbee2MQTT: see `docs/quirks/eurotronic_spzb0001.md`.
+
 ### Fixed
 - Tuya TV02: under Zigbee2MQTT the quirk took the valve for a ZHA one, because Home Assistant adds the preset `none`, and kept setting
   `none` instead of `manual` until the repair `preset_keeps_changing` (#15).
