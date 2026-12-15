@@ -216,7 +216,7 @@
     },
     "follow_underlying_enabled": {
       "title": "Following of the underlying setpoint enabled",
-      "description": "{name}: the thermostat follows the setpoint changes of {underlying}. With the quirk {quirk}, a setpoint written by the schedule of the TRV can then be taken as a user change. Disable \"Follow underlying temperature changes\" in the thermostat."
+      "description": "{name}: the thermostat follows the setpoint changes of {underlying}. With the quirk {quirk}, a setpoint written by the schedule of the TRV can then be taken as a user change. Disable \"Follow underlying temperature changes\" in the thermostat or, with the Follow Device Changes plugin, turn off its switch for this thermostat."
     },
     "trv_mode_keeps_changing": {
       "title": "TRV mode keeps changing",

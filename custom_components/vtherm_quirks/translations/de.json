@@ -216,7 +216,7 @@
     },
     "follow_underlying_enabled": {
       "title": "Folgen des Sollwerts des Geräts aktiviert",
-      "description": "{name}: Das Thermostat folgt den Sollwertänderungen von {underlying}. Mit dem Quirk {quirk} kann ein vom Zeitplan des TRV geschriebener Sollwert dann als Änderung des Benutzers gelten. Deaktiviere im Thermostat das Folgen der Temperaturänderungen des Geräts."
+      "description": "{name}: Das Thermostat folgt den Sollwertänderungen von {underlying}. Mit dem Quirk {quirk} kann ein vom Zeitplan des TRV geschriebener Sollwert dann als Änderung des Benutzers gelten. Deaktiviere im Thermostat das Folgen der Temperaturänderungen des Geräts oder, mit dem Plugin Follow Device Changes, schalte seinen Schalter für dieses Thermostat aus."
     },
     "trv_mode_keeps_changing": {
       "title": "TRV-Modus ändert sich ständig",

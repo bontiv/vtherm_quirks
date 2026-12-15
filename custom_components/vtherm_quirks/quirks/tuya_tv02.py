@@ -24,6 +24,7 @@ from homeassistant.helpers.selector import BooleanSelector
 
 from ..const import HVAC_OFF, SCOPE_OVER_CLIMATE, UNDERLYING_CLIMATE
 from ._tuya_preset import TuyaPresetQuirk
+from ._vtherm_settings import follow_underlying_setting
 from .base import EntityRole, QuirkIssue, clamp_temperature, to_float
 
 if TYPE_CHECKING:
@@ -161,6 +162,10 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
     def _is_zha(self) -> bool:
         state = self.underlying_state
         modes = [] if state is None else state.attributes.get("preset_modes") or []
+        # The MQTT climate of Home Assistant puts "none" first in the presets:
+        # the Zigbee2MQTT names are checked before the ZHA ones.
+        if Z2M_MANUAL in modes or Z2M_SCHEDULE in modes:
+            return False
         return ZHA_MANUAL in modes or ZHA_SCHEDULE in modes
 
     def _manual(self) -> str:
@@ -240,7 +245,7 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
     def check_configuration(self) -> list[QuirkIssue]:
         """Report the following of the underlying setpoint and the open window detection."""
         issues: list[QuirkIssue] = []
-        if self._over_climate_attributes().get("follow_underlying_temp_change") is True:
+        if follow_underlying_setting(self.hass, self.runtime):
             issues.append(QuirkIssue(ISSUE_FOLLOW_UNDERLYING))
         window = self.entities.get(ROLE_OPEN_WINDOW)
         state = self.hass.states.get(window) if window else None

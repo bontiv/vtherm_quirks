@@ -29,7 +29,7 @@ The quirk never changes the hvac mode of the valve.
 ## Settings of the VTherm
 
 - Thermostat type: `over_climate`.
-- Disable **Follow underlying temperature changes**: otherwise a setpoint written by the schedule can be taken as a user change before the quirk corrects it.
+- Disable **Follow underlying temperature changes** (older VTherm cores) or the switch of the **Follow Device Changes** plugin: otherwise a setpoint written by the schedule can be taken as a user change before the quirk corrects it.
 
 ## Options
 
@@ -45,7 +45,7 @@ The only entity is optional: the open window switch of the valve, used to report
 | Issue | Meaning |
 |---|---|
 | `preset_keeps_changing` | The valve left `manual` again after 3 corrections. Look for what changes the preset: the valve itself, an automation or another integration. |
-| `follow_underlying_enabled` | The VTherm follows the setpoint changes of the valve. Disable it. |
+| `follow_underlying_enabled` | The VTherm follows the setpoint changes of the valve (core setting or Follow Device Changes switch). Disable it. |
 | `open_window_enabled` | The open window detection of the valve is on. Turn it off: VTherm handles the windows. |
 
 ## Limits

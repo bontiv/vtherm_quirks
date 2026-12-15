@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -18,9 +19,17 @@ from custom_components.vtherm_quirks.quirks._tuya_preset import (
 from custom_components.vtherm_quirks.quirks.moes_trv601 import MoesTrv601Quirk
 from custom_components.vtherm_quirks.quirks.tuya_tv02 import TuyaTv02Quirk
 
-from ..common import CLIMATE, VTHERM_ENTITY_ID, FakeRuntime, flush, vtherm_entry_infos
+from ..common import (
+    CLIMATE,
+    VTHERM_ENTITY_ID,
+    VTHERM_ENTRY_ID,
+    FakeRuntime,
+    flush,
+    vtherm_entry_infos,
+)
 
-Z2M_PRESETS = ["manual", "auto", "holiday"]
+# Home Assistant (MQTT climate) puts "none" first in the presets of Zigbee2MQTT.
+Z2M_PRESETS = ["none", "auto", "manual", "holiday"]
 ZHA_PRESETS = ["none", "schedule", "holiday", "frost protect"]
 
 
@@ -231,6 +240,26 @@ async def test_correction(hass: HomeAssistant, preset: str) -> None:
     assert sim.presets_sent() == ["manual"]
 
 
+async def test_z2m_manual_with_none_in_presets(hass: HomeAssistant) -> None:
+    """Issue #15: "none" in the Zigbee2MQTT presets does not mean ZHA."""
+    quirk, sim, _, _ = make_quirk(hass)
+    sim.set("manual")
+    await quirk.async_start()
+    sim.set("manual", temperature=21.0)
+    await flush()
+    assert sim.calls == []
+    assert "preset_keeps_changing" not in [issue.key for issue in quirk.check_configuration()]
+
+
+async def test_correction_under_zha(hass: HomeAssistant) -> None:
+    quirk, sim, _, _ = make_quirk(hass, presets=ZHA_PRESETS)
+    sim.set("none")
+    await quirk.async_start()
+    sim.set("schedule")
+    await flush()
+    assert sim.presets_sent() == ["none"]
+
+
 async def test_keep_schedule(hass: HomeAssistant) -> None:
     quirk, sim, clock, _ = make_quirk(hass, keep_schedule=True)
     sim.set("manual")
@@ -376,11 +405,46 @@ async def test_stop_during_restore(hass: HomeAssistant) -> None:
 # Repairs
 # ---------------------------------------------------------------------------
 async def test_follow_underlying_issue(hass: HomeAssistant) -> None:
+    """Older VTherm cores: the key of the attribute vtherm_over_climate."""
     quirk, _, _, _ = make_quirk(hass)
     assert quirk.check_configuration() == []
     set_vtherm(hass, follow=True)
     assert [issue.key for issue in quirk.check_configuration()] == ["follow_underlying_enabled"]
     set_vtherm(hass, follow=False)
+    assert quirk.check_configuration() == []
+
+
+def plugin_switch(hass: HomeAssistant, state: str, unique_id: str = VTHERM_ENTRY_ID) -> str:
+    """The switch of the plugin Follow Device Changes for a VTherm."""
+    config_entry = MockConfigEntry(domain="vtherm_follow_device_changes")
+    config_entry.add_to_hass(hass)
+    entity_id = er.async_get(hass).async_get_or_create(
+        "switch",
+        "vtherm_follow_device_changes",
+        f"{unique_id}_follow_device_changes",
+        config_entry=config_entry,
+        suggested_object_id=f"{unique_id}_follow_device_changes",
+    ).entity_id
+    hass.states.async_set(entity_id, state)
+    return entity_id
+
+
+async def test_follow_underlying_issue_plugin_switch(hass: HomeAssistant) -> None:
+    """Recent VTherm cores: the switch of the plugin Follow Device Changes."""
+    quirk, _, _, _ = make_quirk(hass)
+    set_vtherm(hass, follow=False)
+    switch = plugin_switch(hass, "on")
+    assert [issue.key for issue in quirk.check_configuration()] == ["follow_underlying_enabled"]
+    hass.states.async_set(switch, "off")
+    assert quirk.check_configuration() == []
+    hass.states.async_set(switch, "unavailable")
+    assert quirk.check_configuration() == []
+
+
+async def test_follow_underlying_issue_ignores_other_thermostat(hass: HomeAssistant) -> None:
+    """The switch of the plugin for another VTherm does not count."""
+    quirk, _, _, _ = make_quirk(hass)
+    plugin_switch(hass, "on", unique_id="vtherm_other")
     assert quirk.check_configuration() == []
 
 
