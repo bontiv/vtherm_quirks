@@ -14,11 +14,13 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 - Repair issue `comet_loop_settings`: a Comet on `over_climate` with "Repair incorrect state" or "Follow underlying changes" / Follow
   Device Changes on.
 - For the quirk to see a reset of `trv_mode` after a battery pull, the reporting of `trv_mode` and `valve_position` must be configured
-  in Zigbee2MQTT; a reset is seen at the next report. See `docs/quirks/eurotronic_spzb0001.md`.
+  in Zigbee2MQTT; a reset is seen at the next report. See `docs/quirks/eurotronic_trv.md`.
 
 ### Changed
 - `eurotronic_spzb0001`, `over_climate`: the quirk writes no `trv_mode` while the thermostat is off or its state is not known yet,
-  for the Spirit as for the Comet. It still writes it before the thermostat leaves OFF.
+  for the Spirit as for the Comet.
+- `eurotronic_spzb0001`, `over_climate` with direct valve control: when the thermostat leaves OFF, `trv_mode` is written at the first
+  valve command, after the hvac_mode, and no longer from the hook before it, whose order against `heat` was not guaranteed.
 
 ### Fixed
 - Tuya TV02: under Zigbee2MQTT the quirk took the valve for a ZHA one, because Home Assistant adds the preset `none`, and kept setting

@@ -46,11 +46,11 @@ The quirk checks and writes the mode:
 
 - at startup;
 - when the `trv_mode` select changes (a reset reported by Zigbee2MQTT);
-- for `over_climate`: when the thermostat leaves OFF (always written, before the command: the TRV may have rebooted or had its batteries changed while off), after the valve commands of VTherm (always written on a startup or repair command), and after a `heat` command (see "Comet on over_climate").
+- for `over_climate`: when the thermostat leaves OFF (always written: the TRV may have rebooted or had its batteries changed while off), after the valve commands of VTherm (always written on a startup or repair command), and after a `heat` command (see "Comet on over_climate").
 
 After a switch to `1`, the opening is written again on `valve_position`: the last opening of VTherm for `over_climate`, the current state of `valve_position` for `over_valve`.
 
-**While VTherm is off (`over_climate`)**, the quirk writes nothing, for the Spirit and the Comet alike, whatever the trigger (startup, valve command, reported mode). It writes the mode when VTherm leaves OFF. At startup, the quirk also waits until the state of the thermostat is known. An `over_valve` thermostat is not concerned: the quirk keeps the mode on `1` there at any time, because VTherm tells the quirk nothing when it leaves OFF.
+**While VTherm is off (`over_climate`)**, the quirk writes nothing, for the Spirit and the Comet alike, whatever the trigger (startup, valve command, reported mode). It writes the mode when VTherm leaves OFF, after the hvac_mode: with the direct valve control, at the first valve command that VTherm sends after `heat`, so the TRV takes `heat` first, then `trv_mode`. Without the direct valve control VTherm sends no valve command, and `trv_mode` 2 is written just before the hvac_mode. At startup, the quirk also waits until the state of the thermostat is known. An `over_valve` thermostat is not concerned: the quirk keeps the mode on `1` there at any time, because VTherm tells the quirk nothing when it leaves OFF.
 
 A mode written is not written again within 10 s. After 3 corrections in an hour, the quirk stops and raises a repair issue, until the thermostat leaves OFF. A correction is a write after a reported mode or a valve command; the writes after a command of VTherm are not counted (they have their own limit, below).
 
@@ -65,7 +65,8 @@ So each `heat` or `off` command of VTherm takes the valve out of direct control,
 
 What the quirk does with `over_climate` and direct valve control, for both models:
 
-- About 5 seconds after a `heat` command of VTherm, it writes `trv_mode` `1` and the opening again, even when Home Assistant still shows `1` (the reporting may lag). Two commands within the delay give one write.
+- When VTherm leaves OFF, the TRV gets `heat` (it goes to mode 2), then `trv_mode` `1` at the first valve command (it goes to `auto`): one write.
+- About 5 seconds after a `heat` command of VTherm while it is on, it writes `trv_mode` `1` and the opening again, even when Home Assistant still shows `1` (the reporting may lag). Two commands within the delay give one write.
 - After an `off` command it writes nothing: the Comet stays `off` with `trv_mode` `2`.
 - During 30 seconds after a command, a reported `trv_mode` `2` is neither counted nor corrected at once.
 - A command that carries a cause (the plugin Follow Device Changes, or the tracking of device changes by VTherm) is ignored: no write after it.

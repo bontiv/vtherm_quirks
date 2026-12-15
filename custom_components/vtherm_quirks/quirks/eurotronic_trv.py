@@ -1,7 +1,7 @@
 """Quirk of the Eurotronic Spirit Zigbee (SPZB0001) and Comet Zigbee (COZB0001) under Zigbee2MQTT.
 
-Both models share one Zigbee2MQTT converter, so one quirk covers them. The id
-stays ``eurotronic_spzb0001`` so that existing config entries keep working.
+Both models share one Zigbee2MQTT converter, so one quirk covers them. The module is
+named after the brand and the device type; the id keeps the name of the first model (see ``quirk_id``).
 
 The Spirit and the Comet only follow ``valve_position`` when their ``trv_mode``
 is ``1``. In mode ``2`` (the default) they regulate on their own setpoint and
@@ -20,8 +20,9 @@ number itself: the mode is always ``1``, VTherm sends no hook, and the opening
 written again after a switch to ``1`` is the current state of that number.
 
 For an ``over_climate`` thermostat the quirk writes no mode while VTherm is
-``off`` (or its state is not known yet), and writes it before VTherm leaves
-OFF. The Comet couples ``system_mode`` and ``trv_mode`` (observed on one
+``off`` (or its state is not known yet). When VTherm leaves OFF, the mode is
+written at the first valve command that follows, which VTherm sends after the
+hvac_mode: so the device takes ``heat`` first, then ``trv_mode``. The Comet couples ``system_mode`` and ``trv_mode`` (observed on one
 device): ``heat`` and ``off`` set ``trv_mode`` to 2, ``trv_mode`` 1 sets
 ``system_mode`` to ``auto``. So about 5 seconds after a ``heat`` command of
 VTherm (not ``off``, not a command that carries a cause) the quirk writes
@@ -137,9 +138,10 @@ _ROLE_SPECS: tuple[RoleSpec, ...] = (
 )
 
 
-class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-attributes  # the counters of each guard
+class EurotronicTrvQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attributes  # the counters of each guard
     """Keeps the trv_mode of the Spirit and Comet Zigbee in line with the valve control of VTherm."""
 
+    # Not renamed with the module: the id is stored in the config entries and is the key of the translations. It keeps the name of the first model.
     quirk_id: ClassVar[str] = "eurotronic_spzb0001"
     title: ClassVar[str] = "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)"
     underlying_types: ClassVar[frozenset[str]] = frozenset({UNDERLYING_CLIMATE, UNDERLYING_VALVE})
@@ -188,6 +190,8 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         self._command_writes: list[float] = []
         self._last_sent_mode: str | None = None
         self._signatures: list[float] = []
+        # VTherm left OFF: the mode is written at the next valve command.
+        self._write_at_valve_command = False
 
     # -- helpers -------------------------------------------------------
     def _now(self) -> float:
@@ -215,13 +219,19 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         state = self._state(getattr(self.runtime, "entity_id", None))
         return state is None or state.state in (HVAC_OFF, STATE_UNAVAILABLE, STATE_UNKNOWN)
 
-    def _held_while_off(self) -> bool:
+    def _held_while_off(self, vtherm_mode: str | None = None) -> bool:
         """over_climate: no trv_mode written while VTherm is off (or not known yet).
 
-        Writing trv_mode 1 sets a Comet to auto. over_valve is not concerned:
-        VTherm sends no hvac_mode to the device and no hook when it leaves OFF.
+        ``vtherm_mode`` is the mode given by the hook, when there is one: the state
+        of the VTherm entity is written only at the end of its cycle. Writing
+        trv_mode 1 sets a Comet to auto. over_valve is not concerned: VTherm sends
+        no hvac_mode to the device and no hook when it leaves OFF.
         """
-        return not self._over_valve() and self._vtherm_off()
+        if self._over_valve():
+            return False
+        if vtherm_mode is not None:
+            return vtherm_mode == HVAC_OFF
+        return self._vtherm_off()
 
     def _is_comet(self) -> bool:
         """True when the underlying belongs to a Comet COZB0001."""
@@ -280,9 +290,12 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         current_hvac_mode: str | None,
         command_cause: str | None,
     ) -> None:
-        """Leaving OFF: write the mode again. After heat: write it again a bit later.
+        """Leaving OFF: write the mode at the next valve command. After heat: write it again a bit later.
 
-        ``current_hvac_mode`` is the mode the device shows before the command.
+        ``current_hvac_mode`` is the mode the device shows before the command. The
+        hook runs before the command is sent: with direct valve control nothing is
+        written here, a write started now could reach the device before the
+        hvac_mode. VTherm sends its valve commands after the hvac_mode.
         """
         if climate_entity_id != self.underlying_entity_id:
             return
@@ -290,10 +303,16 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         previous = self._last_sent_mode
         self._last_sent_mode = mode
         leaving_off = mode != HVAC_OFF and current_hvac_mode == HVAC_OFF
+        self._write_at_valve_command = False
         if leaving_off:
             # The device may have rebooted meanwhile.
             self._reset_corrections()
-            self._enforce("leaving off", force=True, count=False, while_off=True)
+            if self._wanted_mode() == TRV_MODE_VALVE:
+                # VTherm sends its valve commands after the hvac_mode.
+                self._write_at_valve_command = True
+            else:
+                # Without direct valve control VTherm sends no valve command.
+                self._enforce("leaving off", force=True, count=False, vtherm_mode=mode)
         if command_cause is not None:
             # A command of the plugin Follow Device Changes or of the tracking of
             # device changes: writing after it would feed a loop.
@@ -309,8 +328,9 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         ):
             return
         self._hvac_command_at = self._now()
-        if mode == HVAC_OFF:
-            # No write while VTherm is off: a Comet would go to auto.
+        if mode == HVAC_OFF or leaving_off:
+            # off: no write while VTherm is off, a Comet would go to auto.
+            # Leaving OFF: the first valve command writes the mode.
             self._cancel_command_task()
             return
         if self._stuck is None:
@@ -326,8 +346,13 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         if self._max_commanded is None or self._last_opening > self._max_commanded:
             self._max_commanded = self._last_opening
             self.request_issue_sync()
+        vtherm_mode = str(command.hvac_mode)
+        if self._write_at_valve_command and vtherm_mode != HVAC_OFF:
+            self._write_at_valve_command = False
+            self._enforce("first valve command after leaving off", force=True, count=False, vtherm_mode=vtherm_mode)
+            return
         force = str(command.cause) in (CAUSE_STARTUP, CAUSE_REPAIR)
-        self._enforce(f"valve command {command.cause}", force=force, count=not force)
+        self._enforce(f"valve command {command.cause}", force=force, count=not force, vtherm_mode=vtherm_mode)
 
     # -- writes after a hvac_mode command ------------------------------
     def _cancel_command_task(self) -> None:
@@ -381,16 +406,19 @@ class EurotronicSpzb0001Quirk(BaseQuirk):  # pylint: disable=too-many-instance-a
         if event.data["new_state"] is not None:
             self._enforce("trv_mode changed", force=False, count=True)
 
-    def _enforce(self, reason: str, *, force: bool, count: bool, while_off: bool = False) -> None:
+    def _enforce(
+        self, reason: str, *, force: bool, count: bool, vtherm_mode: str | None = None
+    ) -> None:
         """Write the wanted trv_mode when it differs (or always with ``force``).
 
-        Nothing is written while VTherm is off (over_climate), unless ``while_off``.
+        Nothing is written while VTherm is off (over_climate). ``vtherm_mode`` is the
+        mode of VTherm given by the hook, else its entity state is read.
         """
         entity_id = self._entity(ROLE_TRV_MODE)
         state = self._state(entity_id)
         if entity_id is None or state is None or state.state == STATE_UNAVAILABLE:
             return
-        if not while_off and self._held_while_off():
+        if self._held_while_off(vtherm_mode):
             self.log.debug("VTherm off or not known yet: trv_mode not written (%s)", reason)
             return
         wanted = self._wanted_mode()

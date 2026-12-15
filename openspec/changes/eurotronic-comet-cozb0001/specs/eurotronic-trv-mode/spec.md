@@ -121,7 +121,19 @@ For an `over_climate` thermostat, with a Spirit and with a Comet alike, the quir
 
 #### Scenario: Leaving OFF
 - **WHEN** VTherm is about to send `heat` after `off`
-- **THEN** the quirk writes `trv_mode` 1 before the command, as before, for a Spirit and for a Comet
+- **THEN** the quirk writes nothing before the command, and writes `trv_mode` 1 and the opening at the first valve command that VTherm sends after it, for a Spirit and for a Comet
+
+#### Scenario: Order at the device when leaving OFF
+- **WHEN** a Comet with direct valve control is `off` and VTherm sends `heat`
+- **THEN** the device receives `heat` first and `trv_mode` 1 after it, and ends in `auto` with `trv_mode` 1, with one write of `trv_mode`
+
+#### Scenario: Off again before a valve command
+- **WHEN** VTherm leaves OFF and goes back to `off` before any valve command with another mode
+- **THEN** the quirk writes nothing
+
+#### Scenario: Leaving OFF without direct valve control
+- **WHEN** the wanted mode is 2 and VTherm leaves OFF
+- **THEN** the quirk writes `trv_mode` 2 when VTherm is about to send the command, since no valve command follows
 
 #### Scenario: Documentation of the rule
 - **WHEN** a user reads the page of the quirk about the `off` state

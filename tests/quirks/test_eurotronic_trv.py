@@ -13,7 +13,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from vtherm_api import ValveCommand, ValveCommandCause
 
 from custom_components.vtherm_quirks.quirks import detect_quirk
-from custom_components.vtherm_quirks.quirks.eurotronic_spzb0001 import (
+from custom_components.vtherm_quirks.quirks.eurotronic_trv import (
     COMMAND_GAP,
     COMMAND_SETTLE_DELAY,
     COMMAND_WINDOW,
@@ -22,7 +22,7 @@ from custom_components.vtherm_quirks.quirks.eurotronic_spzb0001 import (
     RESEND_DELAY,
     SIGNATURE_MAX,
     SIGNATURE_WINDOW,
-    EurotronicSpzb0001Quirk,
+    EurotronicTrvQuirk,
 )
 
 from ..common import (
@@ -74,6 +74,8 @@ class SpiritSim:
         self.comet = comet
         self.hypothesis = hypothesis
         self.calls: list[tuple] = []
+        # hvac_mode received and trv_mode written, in the order the device sees them.
+        self.events: list[tuple[str, str]] = []
         self.fail = False
 
     def setup(
@@ -92,6 +94,7 @@ class SpiritSim:
 
         async def select_option(call: ServiceCall) -> None:
             self.calls.append(("mode", call.data["option"]))
+            self.events.append(("mode", call.data["option"]))
             if self.fail:
                 raise ValueError("refused")
             self.device_sets(call.data["option"])
@@ -126,6 +129,7 @@ class SpiritSim:
 
     def receives(self, hvac: str) -> None:
         """The device takes a hvac_mode sent by VTherm."""
+        self.events.append(("hvac", hvac))
         self.set_hvac(hvac)
         if self.comet and (hvac in ("heat", "off") or (hvac == "auto" and self.hypothesis == "H2")):
             self.device_sets("2")
@@ -182,16 +186,18 @@ def make_quirk(
     entry_infos: dict | None = None,
     entities: dict | None = None,
     underlying: str = CLIMATE,
-) -> tuple[EurotronicSpzb0001Quirk, Clock]:
+) -> tuple[EurotronicTrvQuirk, Clock]:
     runtime = FakeRuntime(hass, entry_infos if entry_infos is not None else spirit_infos())
-    quirk = EurotronicSpzb0001Quirk(hass, runtime, underlying, dict(entities or ENTITIES), {})
+    quirk = EurotronicTrvQuirk(hass, runtime, underlying, dict(entities or ENTITIES), {})
     clock = Clock()
     quirk._now = clock  # type: ignore[method-assign]
     quirk.async_sleep = clock.sleep  # type: ignore[method-assign]
     return quirk, clock
 
 
-def command(opening: int, cause: ValveCommandCause = ValveCommandCause.REGULATION) -> ValveCommand:
+def command(
+    opening: int, cause: ValveCommandCause = ValveCommandCause.REGULATION, hvac: str = "heat"
+) -> ValveCommand:
     return ValveCommand(
         climate_entity_id=CLIMATE,
         opening_degree_entity_id=VALVE_POSITION,
@@ -199,7 +205,7 @@ def command(opening: int, cause: ValveCommandCause = ValveCommandCause.REGULATIO
         percent_open=opening,
         opening_degree=opening,
         closing_degree=None,
-        hvac_mode="heat",
+        hvac_mode=hvac,
         cause=cause,
     )
 
@@ -237,9 +243,9 @@ def make_device(
 )
 async def test_match_device(hass: HomeAssistant, model, model_id) -> None:
     device = make_device(hass, model=model, model_id=model_id)
-    assert EurotronicSpzb0001Quirk.match_device(device)
-    assert detect_quirk(device, spirit_infos()) is EurotronicSpzb0001Quirk
-    assert detect_quirk(device, spirit_infos(**NO_VALVE)) is EurotronicSpzb0001Quirk
+    assert EurotronicTrvQuirk.match_device(device)
+    assert detect_quirk(device, spirit_infos()) is EurotronicTrvQuirk
+    assert detect_quirk(device, spirit_infos(**NO_VALVE)) is EurotronicTrvQuirk
 
 
 @pytest.mark.parametrize(
@@ -255,7 +261,7 @@ async def test_match_device(hass: HomeAssistant, model, model_id) -> None:
 )
 async def test_match_device_rejects(hass: HomeAssistant, manufacturer, model, model_id, domain) -> None:
     device = make_device(hass, manufacturer, model, model_id, domain)
-    assert not EurotronicSpzb0001Quirk.match_device(device)
+    assert not EurotronicTrvQuirk.match_device(device)
 
 
 async def test_discover_entities(hass: HomeAssistant) -> None:
@@ -277,19 +283,19 @@ async def test_discover_entities(hass: HomeAssistant) -> None:
     mode = register("select", "trv_mode")
     position = register("number", "valve_position", disabled_by=er.RegistryEntryDisabler.USER)
     register("number", "local_temperature_calibration")
-    assert EurotronicSpzb0001Quirk.discover_entities(hass, device) == {
+    assert EurotronicTrvQuirk.discover_entities(hass, device) == {
         "trv_mode": mode,
         "valve_position": position,
     }
 
 
 def test_roles_and_options() -> None:
-    roles = {role.key: role for role in EurotronicSpzb0001Quirk.entity_roles()}
+    roles = {role.key: role for role in EurotronicTrvQuirk.entity_roles()}
     assert {key: role.required for key, role in roles.items()} == {
         "trv_mode": True,
         "valve_position": False,
     }
-    assert EurotronicSpzb0001Quirk.resolve_options({}) == {}
+    assert EurotronicTrvQuirk.resolve_options({}) == {}
 
 
 # ---------------------------------------------------------------------------
@@ -322,7 +328,7 @@ async def test_startup(
 
 async def test_comet_gets_the_same_mode_control(hass: HomeAssistant) -> None:
     device = make_device(hass, model="Comet Zigbee wireless heater thermostat (COZB0001)", model_id=None)
-    assert detect_quirk(device, spirit_infos()) is EurotronicSpzb0001Quirk
+    assert detect_quirk(device, spirit_infos()) is EurotronicTrvQuirk
     sim = SpiritSim(hass).setup(mode="2")
     quirk, _ = make_quirk(hass)
     await quirk.async_start()
@@ -337,12 +343,41 @@ async def test_leaving_off_rewrites_the_mode(hass: HomeAssistant) -> None:
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
     await flush()
     assert sim.calls == []
-    # VTherm is still off when it calls the hook before heat.
+    # VTherm writes its entity state at the end of its cycle: still off at both hooks.
     hass.states.async_set(VTHERM_ENTITY_ID, "off")
     sim.set_hvac("off")
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
     await flush()
-    assert sim.calls == [("mode", "1")]
+    assert sim.calls == []  # nothing before the hvac_mode is sent
+    await quirk.async_after_valve_command(command(70))
+    await flush()
+    assert sim.calls == [("mode", "1"), ("position", 70)]
+    await quirk.async_after_valve_command(command(80))
+    await flush()
+    assert sim.calls == [("mode", "1"), ("position", 70)]  # only the first one
+
+
+async def test_leaving_off_waits_for_a_valve_command_of_heat(hass: HomeAssistant) -> None:
+    """A closing command of off does not take the pending write; off again drops it."""
+    sim = SpiritSim(hass).setup(mode="2", vtherm="off", hvac="off")
+    quirk, clock = make_quirk(hass)
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    await quirk.async_after_valve_command(command(0, ValveCommandCause.TURN_OFF, hvac="off"))
+    await flush()
+    assert sim.calls == []
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    await quirk.async_after_valve_command(command(40, hvac="heat"))
+    await clock.elapse(COMMAND_GAP)
+    assert sim.calls == []
+
+
+async def test_leaving_off_without_direct_valve(hass: HomeAssistant) -> None:
+    """No valve command without direct valve control: mode 2 is written in the hook."""
+    sim = SpiritSim(hass).setup(mode="1", vtherm="off", hvac="off")
+    quirk, _ = make_quirk(hass, spirit_infos(**NO_VALVE))
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    await flush()
+    assert sim.calls == [("mode", "2")]
 
 
 async def test_valve_command(hass: HomeAssistant) -> None:
@@ -424,11 +459,14 @@ async def test_watcher_stops_after_max_corrections(hass: HomeAssistant) -> None:
     issues = {issue.key: issue for issue in quirk.check_configuration()}
     assert issues["trv_mode_keeps_changing"].placeholders == {"mode": "1", "current": "2"}
 
-    # Leaving OFF starts again.
+    # Leaving OFF starts again, at the first valve command.
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
     await flush()
     assert "trv_mode_keeps_changing" not in [i.key for i in quirk.check_configuration()]
-    assert sim.calls[-1] == ("mode", "1")
+    assert len(sim.calls) == MAX_CORRECTIONS
+    await quirk.async_after_valve_command(command(60))
+    await flush()
+    assert sim.calls[-2:] == [("mode", "1"), ("position", 60)]
 
 
 async def test_unavailable_select(hass: HomeAssistant) -> None:
@@ -536,7 +574,7 @@ async def test_no_scale_issue_for_a_percent_entity(hass: HomeAssistant) -> None:
 # ---------------------------------------------------------------------------
 # over_valve
 # ---------------------------------------------------------------------------
-def make_valve_quirk(hass: HomeAssistant, **overrides: Any) -> tuple[EurotronicSpzb0001Quirk, Clock]:
+def make_valve_quirk(hass: HomeAssistant, **overrides: Any) -> tuple[EurotronicTrvQuirk, Clock]:
     return make_quirk(hass, valve_infos(**overrides), underlying=VALVE_POSITION)
 
 
@@ -640,8 +678,8 @@ async def test_nothing_written_while_vtherm_is_off(hass: HomeAssistant, comet: b
     sim = SpiritSim(hass, comet=comet).setup(mode="2", vtherm="off", hvac="off")
     quirk, clock = make_quirk(hass)
     await quirk.async_start()  # startup in mode 2
-    await quirk.async_after_valve_command(command(0, ValveCommandCause.TURN_OFF))
-    await quirk.async_after_valve_command(command(0, ValveCommandCause.REPAIR))
+    await quirk.async_after_valve_command(command(0, ValveCommandCause.TURN_OFF, hvac="off"))
+    await quirk.async_after_valve_command(command(0, ValveCommandCause.REPAIR, hvac="off"))
     clock.pass_delay()
     sim.device_sets("1")
     sim.device_sets("2")  # reported trv_mode 2
@@ -650,10 +688,10 @@ async def test_nothing_written_while_vtherm_is_off(hass: HomeAssistant, comet: b
     assert quirk._corrections == []
     assert sim.hvac == "off"
 
-    # Leaving OFF: written before heat.
-    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
-    await flush()
-    assert sim.mode_writes == ["1"]
+    # Leaving OFF: written at the first valve command, after heat.
+    vtherm = VThermSim(hass, quirk, sim)
+    await vtherm.send("heat")
+    assert sim.events == [("hvac", "heat"), ("mode", "1")]
 
 
 async def test_over_valve_writes_while_vtherm_is_off(hass: HomeAssistant) -> None:
@@ -675,7 +713,7 @@ class VThermSim:
     Device Changes, which adopts at once a mode proposed by the device.
     """
 
-    def __init__(self, hass: HomeAssistant, quirk: EurotronicSpzb0001Quirk, device: SpiritSim) -> None:
+    def __init__(self, hass: HomeAssistant, quirk: EurotronicTrvQuirk, device: SpiritSim) -> None:
         self.hass = hass
         self.quirk = quirk
         self.device = device
@@ -684,11 +722,18 @@ class VThermSim:
     def mode(self) -> str:
         return self.hass.states.get(VTHERM_ENTITY_ID).state
 
-    async def send(self, mode: str, cause: str | None = None) -> None:
+    async def send(self, mode: str, cause: str | None = None, opening: int = 50) -> None:
+        """The hook, the hvac_mode, then a valve command; the entity state at the end."""
         await self.quirk.async_before_underlying_hvac_mode(CLIMATE, mode, self.device.hvac, cause)
         await flush()
-        self.hass.states.async_set(VTHERM_ENTITY_ID, mode)
         self.device.receives(mode)
+        await flush()
+        if mode == "off":
+            await self.quirk.async_after_valve_command(command(0, ValveCommandCause.TURN_OFF, hvac="off"))
+        else:
+            await self.quirk.async_after_valve_command(command(opening, hvac=mode))
+        await flush()
+        self.hass.states.async_set(VTHERM_ENTITY_ID, mode)
         await flush()
 
     async def repair(self) -> bool:
@@ -704,13 +749,13 @@ class VThermSim:
         return False
 
 
-def stuck(quirk: EurotronicSpzb0001Quirk) -> bool:
+def stuck(quirk: EurotronicTrvQuirk) -> bool:
     return "trv_mode_keeps_changing" in [issue.key for issue in quirk.check_configuration()]
 
 
 async def start_vtherm(
     hass: HomeAssistant, comet: bool = True, hypothesis: str = "H1", infos: dict | None = None
-) -> tuple[EurotronicSpzb0001Quirk, Clock, SpiritSim, VThermSim]:
+) -> tuple[EurotronicTrvQuirk, Clock, SpiritSim, VThermSim]:
     """VTherm off, device off in mode 2, quirk started."""
     sim = SpiritSim(hass, comet=comet, hypothesis=hypothesis).setup(mode="2", vtherm="off", hvac="off")
     quirk, clock = make_quirk(hass, infos)
@@ -719,18 +764,34 @@ async def start_vtherm(
     return quirk, clock, sim, VThermSim(hass, quirk, sim)
 
 
-async def test_comet_after_heat(hass: HomeAssistant) -> None:
-    """Leaving OFF writes before heat; the Comet goes to 2 on heat; the quirk writes 1 again."""
+async def test_comet_leaving_off_order(hass: HomeAssistant) -> None:
+    """Leaving OFF: heat first (the Comet goes to 2), then trv_mode 1 (the Comet goes to auto)."""
     quirk, clock, sim, vtherm = await start_vtherm(hass)
-    await quirk.async_after_valve_command(command(120))  # nothing: VTherm is off
-    await vtherm.send("heat")
+    await quirk.async_after_valve_command(command(0, ValveCommandCause.TURN_OFF, hvac="off"))
+    await vtherm.send("heat", opening=120)
+    assert sim.events == [("hvac", "heat"), ("mode", "1")]
+    assert sim.calls == [("mode", "1"), ("position", 120)]
+    assert (sim.mode, sim.hvac) == ("1", "auto")
+    await clock.elapse(COMMAND_WINDOW + COMMAND_GAP)  # no second write
     assert sim.mode_writes == ["1"]
+    assert quirk._corrections == []
+    assert sim.climate_calls == []
+
+
+async def test_comet_after_heat(hass: HomeAssistant) -> None:
+    """VTherm on: the Comet goes to 2 on heat; the quirk writes 1 again after the delay."""
+    quirk, clock, sim, vtherm = await start_vtherm(hass)
+    await vtherm.send("heat", opening=120)
+    await clock.elapse(COMMAND_GAP)
+    sim.set_hvac("heat")  # a heat seen by the device, for example after a schedule
+    sim.calls.clear()
+    await vtherm.send("heat", opening=120)
     assert sim.mode == "2"
+    assert sim.calls == []  # the report of mode 2 is inside the window
     await clock.elapse(COMMAND_SETTLE_DELAY - 1)
-    assert sim.mode_writes == ["1"]
+    assert sim.calls == []
     await clock.elapse(1)
-    assert sim.mode_writes == ["1", "1"]
-    assert sim.calls[-1] == ("position", 120)
+    assert sim.calls == [("mode", "1"), ("position", 120)]
     assert (sim.mode, sim.hvac) == ("1", "auto")
     assert quirk._corrections == []
     assert sim.climate_calls == []
@@ -907,8 +968,8 @@ async def test_repair_loop_stops_at_the_third_repeat(hass: HomeAssistant, cycle:
             break
     assert stuck(quirk)
     assert heats == SIGNATURE_MAX + 1  # the 4th heat
-    # Leaving OFF, then one write after each of the first 3 heats.
-    assert sim.mode_writes == ["1"] * (1 + SIGNATURE_MAX)
+    # Leaving OFF (valve command), then one write after the 2nd and the 3rd heat.
+    assert sim.mode_writes == ["1"] * SIGNATURE_MAX
     await clock.elapse(SIGNATURE_WINDOW)
     assert not await vtherm.repair()  # no endless loop: the Comet stays in heat
     assert (sim.hvac, sim.mode) == ("heat", "2")
@@ -960,15 +1021,13 @@ async def test_plugin_adopts_auto(hass: HomeAssistant, hypothesis: str) -> None:
     """The plugin adopts auto: no write after its command, no signature, no stop."""
     quirk, clock, sim, vtherm = await start_vtherm(hass, hypothesis=hypothesis)
     await vtherm.send("heat")
-    await vtherm.plugin()  # the device shows heat: nothing to adopt
-    await clock.elapse(COMMAND_SETTLE_DELAY)
     assert sim.hvac == "auto"
     assert await vtherm.plugin()  # adopts auto, with its cause
     for _ in range(6):
         await clock.elapse(600)
         assert not await vtherm.plugin()
     assert vtherm.mode == "auto"
-    assert sim.mode_writes == ["1", "1"]
+    assert sim.mode_writes == ["1"]
     assert quirk._signatures == []
     assert not stuck(quirk)
     assert sim.climate_calls == []
@@ -1123,5 +1182,32 @@ async def test_hooks_through_the_manager(hass: HomeAssistant) -> None:
     assert len(quirk._corrections) == 1
     assert manager.quirks["climate.other"]._hvac_command_at is None
     assert hass.states.get(other_mode).state == "1"
+    assert manager.stop_listening() is True
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_leaving_off_order_through_the_manager(hass: HomeAssistant) -> None:
+    """Hook before heat, heat, valve command: trv_mode reaches the device after heat."""
+    from ..test_manager import make_manager  # noqa: PLC0415 - its autouse fixture stays there
+
+    sim = SpiritSim(hass, comet=True).setup(mode="2", vtherm="off", hvac="off")
+    manager, _, _ = await make_manager(
+        hass,
+        {CLIMATE: {"quirk": "eurotronic_spzb0001", "entities": ENTITIES, "options": {}}},
+        opening_degree_entity_ids=[VALVE_POSITION],
+    )
+    await manager.start_listening()
+    await hass.async_block_till_done()
+    assert sim.calls == []  # VTherm off at startup
+
+    await manager.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sim.events == []
+    sim.receives("heat")
+    await manager.async_after_valve_command(command(55))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert sim.events == [("hvac", "heat"), ("mode", "1")]
+    assert sim.calls == [("mode", "1"), ("position", 55)]
+    assert (sim.mode, sim.hvac) == ("1", "auto")
     assert manager.stop_listening() is True
     await hass.async_block_till_done(wait_background_tasks=True)
