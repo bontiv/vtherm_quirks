@@ -3,6 +3,14 @@ All notable changes of Versatile Thermostat Quirks. The format follows [Keep a C
 versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.1 used PEP 440 pre-release names.
 
 ## [Unreleased]
+
+### Changed
+- The first configuration flow creates the `Dashboard integration` service, and the next ones create the quirk entries. An installation that already has quirk entries gets a repair that creates the service.
+- Requires `vtherm_api` 0.13.1 or later and Home Assistant 2026.9 or later.
+
+### For contributors
+- Websocket commands `vtherm_quirks/...` (administrators only) to list, read, create, update and delete the quirks of a thermostat, and to read the option descriptors and the status. See `CONTRIBUTING.md`.
+
 ## [0.4.0-beta1]
 The Eurotronic quirk supports the Comet Zigbee (COZB0001), and the Tuya TV02 quirk works again under Zigbee2MQTT.
 

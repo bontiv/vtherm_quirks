@@ -25,6 +25,11 @@ CONF_QUIRK = "quirk"
 CONF_ENTITIES = "entities"
 CONF_OPTIONS = "options"
 
+# Data of the service entry "Dashboard integration": the only entry of the domain
+# with no thermostat target. It hosts the websocket commands and the UI plugin.
+CONF_SERVICE = "service"
+SERVICE_TITLE = "Dashboard integration"
+
 # Value of the "no quirk" choice in the config flow.
 QUIRK_NONE = "none"
 
@@ -32,6 +37,8 @@ QUIRK_NONE = "none"
 DATA_FACTORY = "factory"
 DATA_ISSUES = "issues"
 DATA_QUIRKS = "quirks"
+DATA_LOCKS = "locks"
+DATA_COMMANDS = "commands_registered"
 
 # ---------------------------------------------------------------------------
 # Versatile Thermostat configuration keys, read from the runtime `entry_infos`.

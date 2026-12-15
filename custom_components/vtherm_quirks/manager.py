@@ -19,8 +19,9 @@ from .const import (
     DOMAIN,
     FACTORY_NAME,
 )
+from .quirk_config import quirk_entries
 from .quirks import BaseQuirk, compatible_quirks, get_quirk
-from .repairs import ReportedIssue, async_clear_issues, async_sync_issues
+from .repairs import ReportedIssue, async_clear_issues, async_sync_issues, entry_issues
 
 if TYPE_CHECKING:
     from vtherm_api import (
@@ -40,7 +41,7 @@ _ACTIVE_STATES = (ConfigEntryState.LOADED, ConfigEntryState.SETUP_IN_PROGRESS)
 def find_config_entry(hass: HomeAssistant, vtherm_unique_id: str) -> ConfigEntry | None:
     """Return the active entry of the plugin that targets a VTherm."""
     checked = []
-    for entry in hass.config_entries.async_entries(DOMAIN):
+    for entry in quirk_entries(hass):
         if entry.data.get(CONF_TARGET_VTHERM_UNIQUE_ID) == vtherm_unique_id and entry.state in _ACTIVE_STATES and not entry.disabled_by:
             return entry
         checked.append(
@@ -56,6 +57,17 @@ def find_config_entry(hass: HomeAssistant, vtherm_unique_id: str) -> ConfigEntry
         vtherm_unique_id,
         checked,
     )
+    return None
+
+
+def find_vtherm_entity(hass: HomeAssistant, unique_id: str):
+    """Return the climate entity of a VTherm, or None when it is not built yet."""
+    component = hass.data.get("climate")
+    if component is None:
+        return None
+    for entity in list(component.entities):
+        if getattr(entity, "unique_id", None) == unique_id:
+            return entity
     return None
 
 
@@ -546,6 +558,23 @@ class QuirksManager:
                     )
                 )
         return reported
+
+    def current_issues(self) -> list[ReportedIssue]:
+        """The alerts now reported for the VTherm: those of the quirks and those of the entry."""
+        issues = self._collect_issues()
+        entry = find_config_entry(self._hass, self._runtime.unique_id)
+        if entry is not None:
+            issues.extend(entry_issues(self._hass, entry))
+        return issues
+
+    def state_of(self, underlying: str) -> str:
+        """State of the quirk of an underlying: running, not_started, not_configured or ignored."""
+        quirk = self._quirks.get(underlying)
+        if quirk is None:
+            return "ignored"
+        if not quirk.is_configured:
+            return "not_configured"
+        return "running" if self._started and not self._stopped else "not_started"
 
     def _sync_issues(self, force: bool = False) -> None:
         issues = self._collect_issues()

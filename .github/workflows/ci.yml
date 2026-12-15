@@ -62,7 +62,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements_test.txt
-      # vtherm_api 0.10.0 (underlying hooks and before-write contracts) must be published on PyPI.
+      # vtherm_api 0.13.1 (underlying hooks and before-write contracts) must be published on PyPI.
       - name: Install the dependencies
         run: python -m pip install -r requirements_test.txt
       - name: Run the tests

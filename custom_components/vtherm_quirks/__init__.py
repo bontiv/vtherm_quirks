@@ -11,10 +11,13 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.start import async_at_started
 
 from .const import (
+    CONF_SERVICE,
     CONF_TARGET_VTHERM_UNIQUE_ID,
     DATA_FACTORY,
     DATA_QUIRKS,
@@ -23,9 +26,15 @@ from .const import (
     VTHERM_DOMAIN,
 )
 
+from .manager import find_vtherm_entity
+from .quirk_config import quirk_entries
+from .repairs import async_sync_service_issue
+from .websocket import async_register_commands
+
 _LOGGER = logging.getLogger(__name__)
 
-# Names the core needs from vtherm_api to call the hooks (vtherm_api >= 0.10.0).
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+# Names the core needs from vtherm_api to call the hooks (vtherm_api >= 0.13.1).
 _REQUIRED_API_NAMES = (
     "InterfaceUnderlyingHvacModeHook",
     "InterfaceValveCommandHook",
@@ -51,17 +60,6 @@ def hooks_available() -> bool:
     except ImportError:
         return False
     return all(hasattr(vtherm_api, name) for name in _REQUIRED_API_NAMES)
-
-
-def _find_vtherm_entity(hass: HomeAssistant, unique_id: str):
-    """Return the climate entity of a VTherm, or None when it is not built yet."""
-    component = hass.data.get("climate")
-    if component is None:
-        return None
-    for entity in list(component.entities):
-        if getattr(entity, "unique_id", None) == unique_id:
-            return entity
-    return None
 
 
 async def _async_reload_vtherm(hass: HomeAssistant, unique_id: str) -> None:
@@ -93,7 +91,7 @@ async def _async_wait_vtherm_started(hass: HomeAssistant, unique_id: str):
     deadline = loop.time() + _STARTUP_WAIT_TIMEOUT_SEC
     _LOGGER.debug("VTherm %s: waiting for its startup to complete", unique_id)
     while True:
-        entity = _find_vtherm_entity(hass, unique_id)
+        entity = find_vtherm_entity(hass, unique_id)
         if entity is None:
             _LOGGER.debug(
                 "VTherm %s: climate entity not found while waiting for startup",
@@ -154,8 +152,35 @@ def _schedule_vtherm_reload(hass: HomeAssistant, unique_id: str, *, only_if_miss
     hass.async_create_task(_reload(), f"vtherm_quirks reload {unique_id}")
 
 
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Ask for the service entry when an installation has quirk entries and no service."""
+    async_sync_service_issue(hass)
+    return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The service entry may have been removed, or the last quirk entry."""
+    async_sync_service_issue(hass)
+
+
+@callback
+def _async_setup_service(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The service entry: the websocket commands exist while it is loaded."""
+    async_register_commands(hass)
+    # The UI plugin is registered here by the next change (ui-plugin-skeleton-ci).
+    entry.async_on_unload(entry.add_update_listener(_async_service_updated))
+    async_sync_service_issue(hass)
+
+
+async def _async_service_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    async_sync_service_issue(hass)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Register the factory and make the targeted VTherm pick up its manager."""
+    if entry.data.get(CONF_SERVICE):
+        _async_setup_service(hass, entry)
+        return True
     _LOGGER.debug(
         "Setting up entry '%s' (%s), target VTherm %s",
         entry.title,
@@ -173,7 +198,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             severity=ir.IssueSeverity.ERROR,
             translation_key="hooks_unavailable",
         )
-        _LOGGER.error("vtherm_api does not expose the underlying hooks (0.10.0 or later is required)")
+        _LOGGER.error("vtherm_api does not expose the underlying hooks (0.13.1 or later is required)")
         return False
     ir.async_delete_issue(hass, DOMAIN, "hooks_unavailable")
 
@@ -204,6 +229,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async_check_entry(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    async_sync_service_issue(hass)
 
     target = entry.data[CONF_TARGET_VTHERM_UNIQUE_ID]
     if hass.is_running:
@@ -233,6 +259,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unregister the factory with the last entry and release the VTherm."""
+    if entry.data.get(CONF_SERVICE):
+        # Nothing to withdraw yet: the commands answer service_unavailable and
+        # the UI plugin (next change) is withdrawn here.
+        async_sync_service_issue(hass)
+        return True
     from vtherm_api import VThermAPI  # noqa: PLC0415
 
     from .repairs import async_clear_issues, entry_scope  # noqa: PLC0415
@@ -240,7 +271,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Unloading entry '%s' (%s)", entry.title, entry.entry_id)
     async_clear_issues(hass, entry_scope(entry))
 
-    others_loaded = any(other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED for other in hass.config_entries.async_entries(DOMAIN))
+    others_loaded = any(other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED for other in quirk_entries(hass))
     if not others_loaded:
         api = VThermAPI.get_vtherm_api(hass)
         if api is not None:

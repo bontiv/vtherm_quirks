@@ -26,14 +26,25 @@ from .const import (
     CONF_OPTIONS,
     CONF_QUIRK,
     CONF_QUIRKS,
+    CONF_SERVICE,
     CONF_TARGET_VTHERM_UNIQUE_ID,
     DOMAIN,
     QUIRK_NONE,
+    SERVICE_TITLE,
     VT_CONF_NAME,
     VT_CONF_THERMOSTAT_TYPE,
     VT_CONF_UNDERLYING_LIST,
     VT_THERMOSTAT_CENTRAL_CONFIG,
     VTHERM_DOMAIN,
+)
+from .quirk_config import (
+    QuirkConfigError,
+    async_apply_changes,
+    quirk_entries,
+    resolve_conf,
+    service_entry,
+    validate_thermostat_data,
+    vtherm_name,
 )
 from .quirks import BaseQuirk, compatible_quirks, detect_quirk
 from .quirks.base import get_device_of_entity
@@ -197,14 +208,15 @@ class VThermQuirksConfigFlow(_QuirkFlowMixin, ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Return the options flow."""
+        """Return the options flow (a stub for the service entry)."""
+        if config_entry.data.get(CONF_SERVICE):
+            return ServiceOptionsFlow()
         return VThermQuirksOptionsFlow()
 
     def _candidate_vtherms(self) -> dict[str, str]:
         """VTherm entries without an entry of the plugin and with a usable quirk."""
         configured = {
-            entry.data.get(CONF_TARGET_VTHERM_UNIQUE_ID)
-            for entry in self._async_current_entries(include_ignore=False)
+            entry.data.get(CONF_TARGET_VTHERM_UNIQUE_ID) for entry in quirk_entries(self.hass)
         }
         candidates: dict[str, str] = {}
         for entry in self.hass.config_entries.async_entries(VTHERM_DOMAIN):
@@ -218,10 +230,50 @@ class VThermQuirksConfigFlow(_QuirkFlowMixin, ConfigFlow, domain=DOMAIN):
             candidates[entry.entry_id] = infos.get(VT_CONF_NAME) or entry.title
         return candidates
 
+    async def _async_create_service(self) -> ConfigFlowResult:
+        """Create the service entry "Dashboard integration" (a singleton)."""
+        await self.async_set_unique_id(DOMAIN, raise_on_progress=False)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=SERVICE_TITLE, data={CONF_SERVICE: True})
+
+    async def async_step_service(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm the creation of the service entry."""
+        if user_input is None:
+            await self.async_set_unique_id(DOMAIN, raise_on_progress=False)
+            self._abort_if_unique_id_configured()
+            return self.async_show_form(step_id="service")
+        return await self._async_create_service()
+
+    async def async_step_import(
+        self, import_data: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Create the service entry, or the entry of a thermostat, with no form."""
+        data = dict(import_data or {})
+        if data == {CONF_SERVICE: True}:
+            return await self._async_create_service()
+        if CONF_TARGET_VTHERM_UNIQUE_ID not in data:
+            return self.async_abort(reason="invalid_import")
+        if service_entry(self.hass) is None:
+            return self.async_abort(reason="service_missing")
+        try:
+            vtherm_entry, quirks = validate_thermostat_data(self.hass, data)
+        except QuirkConfigError:
+            return self.async_abort(reason="invalid_import")
+        await self.async_set_unique_id(vtherm_entry.entry_id)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=vtherm_name(vtherm_entry),
+            data={CONF_TARGET_VTHERM_UNIQUE_ID: vtherm_entry.entry_id, CONF_QUIRKS: quirks},
+        )
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose the VTherm."""
+        """Create the service when it is missing, else choose the VTherm."""
+        if service_entry(self.hass) is None:
+            return await self.async_step_service()
         candidates = self._candidate_vtherms()
         if not candidates:
             return self.async_abort(reason="no_vtherm")
@@ -252,12 +304,16 @@ class VThermQuirksConfigFlow(_QuirkFlowMixin, ConfigFlow, domain=DOMAIN):
     async def _async_finish(self) -> ConfigFlowResult:
         if not self._result:
             return self.async_abort(reason="no_quirk_selected")
+        try:
+            _, quirks = validate_thermostat_data(
+                self.hass,
+                {CONF_TARGET_VTHERM_UNIQUE_ID: self._target, CONF_QUIRKS: self._result},
+            )
+        except QuirkConfigError:
+            return self.async_abort(reason="invalid_import")
         return self.async_create_entry(
             title=self._title,
-            data={
-                CONF_TARGET_VTHERM_UNIQUE_ID: self._target,
-                CONF_QUIRKS: self._result,
-            },
+            data={CONF_TARGET_VTHERM_UNIQUE_ID: self._target, CONF_QUIRKS: quirks},
         )
 
 
@@ -280,9 +336,38 @@ class VThermQuirksOptionsFlow(_QuirkFlowMixin, OptionsFlow):
     async def _async_finish(self) -> ConfigFlowResult:
         if not self._result:
             return self.async_abort(reason="no_quirk_selected")
-        self.hass.config_entries.async_update_entry(
-            self.config_entry,
-            data={**self.config_entry.data, CONF_QUIRKS: self._result},
-        )
+        # Only the underlyings the user changed are written: a write made to
+        # another one while this flow was open (the dashboard) must survive.
+        changes: dict[str, dict[str, Any] | None] = {}
+        underlyings = self._vtherm_infos_data.get(VT_CONF_UNDERLYING_LIST) or []
+        for underlying in underlyings:
+            decision = self._result.get(underlying)
+            before = self._existing.get(underlying)
+            if (decision is None) != (before is None) or (
+                decision is not None and resolve_conf(decision) != resolve_conf(before)
+            ):
+                changes[underlying] = decision
+        for underlying in self._existing:
+            if underlying not in underlyings:
+                changes[underlying] = None
+        try:
+            await async_apply_changes(
+                self.hass,
+                self.config_entry,
+                self.config_entry.data[CONF_TARGET_VTHERM_UNIQUE_ID],
+                changes,
+            )
+        except QuirkConfigError as err:
+            return self.async_abort(reason=err.code)
         return self.async_create_entry(data={})
+
+
+class ServiceOptionsFlow(OptionsFlow):
+    """The service entry has no option: the quirks are edited in the dashboard."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Abort with the reason."""
+        return self.async_abort(reason="service_no_options")
 

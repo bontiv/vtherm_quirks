@@ -9,12 +9,12 @@ from .const import (
     CONF_QUIRK,
     CONF_QUIRKS,
     CONF_TARGET_VTHERM_UNIQUE_ID,
-    DOMAIN,
     FACTORY_NAME,
     VT_CONF_AUTO_REGULATION_MODE,
     VT_CONF_THERMOSTAT_TYPE,
 )
 from .manager import QuirksManager, find_config_entry
+from .quirk_config import quirk_entries
 from .quirks import compatible_quirks, get_quirk, underlying_type_of, vtherm_scopes_of
 
 if TYPE_CHECKING:
@@ -41,7 +41,7 @@ class QuirksManagerFactory:
                 thermostat.unique_id,
                 [
                     (e.title, e.data.get(CONF_TARGET_VTHERM_UNIQUE_ID), e.state, e.disabled_by)
-                    for e in thermostat.hass.config_entries.async_entries(DOMAIN)
+                    for e in quirk_entries(thermostat.hass)
                 ],
             )
             return False

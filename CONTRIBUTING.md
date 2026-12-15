@@ -36,7 +36,7 @@ The plugin never imports the private modules of the VTherm core. The VTherm conf
 
 ## The hooks
 
-They come from `vtherm_api` (0.10.0 or later). The three hooks are notifications: none of them modifies or cancels the command of the core.
+They come from `vtherm_api` (0.13.1 or later). The three hooks are notifications: none of them modifies or cancels the command of the core.
 
 ```python
 async def async_before_underlying_hvac_mode(
@@ -116,6 +116,25 @@ def clamp_temperature(value, minimum, maximum, digits=1) -> float: ...  # range 
 - `check_configuration` is synchronous and cheap, it runs at every VTherm cycle. It returns the problems to report as `QuirkIssue(key, placeholders=...)`. A problem found at runtime, for example in a state listener, is kept by the quirk and returned by the next `check_configuration`. Call `self.request_issue_sync()` so that the repairs are updated at once, without waiting for the next cycle.
 
 `quirk_id`, `underlying_types` and `vtherm_scopes` decide when the quirk is offered: the VTherm must have an underlying of one of the types and one of the scopes. `over_climate_valve` is an `over_climate` with the direct valve control (`auto_regulation_valve`).
+
+## The service entry and the websocket commands
+
+The first configuration flow creates one singleton entry, **Dashboard integration** (unique id `vtherm_quirks`, data `{"service": true}`). It holds no quirk. The next flows create the quirk entries, one per thermostat, as before. An installation that has quirk entries and no usable service (missing, disabled or failed) gets the repair `dashboard_service_missing`, whose fix creates, enables or reloads the service. The service entry cannot be removed from the dashboard.
+
+While the service entry is loaded, administrators can use these websocket commands (`quirk_config.py` holds the shared validation and writes, `websocket.py` the commands, `descriptors.py` the option descriptors). Every handler answers the error `service_unavailable` while the service is not loaded. Unknown fields are refused. `language` must be a language tag.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `vtherm_quirks/list` | none | the quirk entries: `vtherm_id`, `name`, `entry_id`, `count` |
+| `vtherm_quirks/thermostat` | `vtherm_id` | name, type, `eligible`, `entry_id` or null, `revision`, the quirk of each underlying |
+| `vtherm_quirks/candidates` | `vtherm_id` | per underlying, the compatible quirks, the detected one and the entities found |
+| `vtherm_quirks/describe` | `quirk` or `vtherm_id`, `language` | descriptors of the entity roles and options, with translated labels |
+| `vtherm_quirks/create` | `vtherm_id`, `underlying`, `quirk`, `entities`, `options`, `revision` (optional) | the new thermostat state, `saved`, `changed`, `reload_scheduled` |
+| `vtherm_quirks/update` | `vtherm_id`, `underlying`, `revision`, `entities`, `options` | same |
+| `vtherm_quirks/delete` | `vtherm_id`, `underlying`, `revision` | same; the last quirk removes the entry of the thermostat |
+| `vtherm_quirks/status` | `vtherm_id`, `language` | the state of each quirk and the current alerts |
+
+A refused value is a result with `saved` false and an `errors` map (an option key or `entities.<role>` to a code). Other failures are errors: `unauthorized`, `service_unavailable`, `thermostat_not_found`, `not_eligible`, `quirk_not_compatible`, `underlying_not_found`, `already_configured`, `quirk_not_configured`, `stale_revision`, `entry_removed`. The `revision` is a hash of the resolved configuration; a write that leaves it unchanged reloads nothing.
 
 ## Minimal example
 

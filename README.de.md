@@ -39,8 +39,8 @@ Der Quirk `sonoff_trv_zbt` ersetzt den Blueprint [Sonoff TRV-ZBT valve kick](htt
 
 ## Voraussetzungen
 
-- Home Assistant 2025.1 oder neuer.
-- Eine Version von Versatile Thermostat, die die Hooks der zugrunde liegenden Entitäten aufruft, also eine Version, die von `vtherm_api` 0.10.0 oder neuer abhängt. Home Assistant installiert `vtherm_api` für diese Integration.
+- Home Assistant 2026.9 oder neuer.
+- Eine Version von Versatile Thermostat, die die Hooks der zugrunde liegenden Entitäten aufruft, also eine Version, die von `vtherm_api` 0.13.1 oder neuer abhängt. Home Assistant installiert `vtherm_api` für diese Integration.
 
 Wenn das installierte `vtherm_api` die Hooks nicht bereitstellt, wird die Integration nicht geladen, und ein Eintrag unter Reparaturen fordert zur Aktualisierung auf.
 
@@ -56,7 +56,7 @@ Manuell: Kopiere `custom_components/vtherm_quirks` in den Ordner `custom_compone
 
 ## Konfiguration
 
-Gehe zu **Einstellungen, Geräte & Dienste, Integration hinzufügen, Versatile Thermostat Quirks**. Es gibt einen Eintrag pro VTherm.
+Gehe zu **Einstellungen, Geräte & Dienste, Integration hinzufügen, Versatile Thermostat Quirks**. Beim ersten Mal erstellt die Integration nur den Dienst **Dashboard-Integration**: Füge die Integration erneut hinzu, um die Quirks eines Thermostats zu konfigurieren. Es gibt einen Eintrag pro VTherm.
 
 1. Wähle das VTherm. Es werden nur Thermostate angezeigt, die einen Quirk verwenden können, zum Beispiel ein `over_climate` mit direkter Ventilsteuerung für das TRV-ZBT.
 2. Für jede zugrunde liegende Entität des VTherm sucht die Integration das Gerät und schlägt den passenden Quirk vor. Du kannst auch **Keiner** wählen oder einen anderen Quirk, der mit dem Thermostat kompatibel ist.
