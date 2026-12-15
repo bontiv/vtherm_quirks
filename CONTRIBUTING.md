@@ -190,7 +190,7 @@ Add a line under `## [Unreleased]` of `CHANGELOG.md` for any change a user or a 
 
 ## Releasing
 
-The repository is the source of the version: a release commit sets it, and the tag only starts the release. The step-by-step procedure is the skill [`.claude/skills/release/SKILL.md`](.claude/skills/release/SKILL.md).
+The repository is the source of the version: a release commit sets it, and the tag only starts the release. The step-by-step procedure is the skill [`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md) (`.claude/skills/release/SKILL.md` points to it).
 
 - **Tag**: `v<major>.<minor>.<patch>` with an optional pre-release suffix (`v0.3.0`, `v0.3.0-beta2`, `v1.0.0-rc.1`), no build metadata, no PEP 440 form such as `v0.4.0.alpha1`. A tag with a suffix gives a pre-release. A stable tag must be on the history of `main`.
 - **Release commit** `chore: release <version>`: sets the `version` of `custom_components/vtherm_quirks/manifest.json` and turns the content of `## [Unreleased]` of `CHANGELOG.md` into a `## [<version>]` section. It is pushed to a branch `release/<version>`, where the CI runs, then `main` is fast-forwarded to it and the same commit is tagged.
