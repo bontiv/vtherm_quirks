@@ -3,6 +3,8 @@ All notable changes of Versatile Thermostat Quirks. The format follows [Keep a C
 versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.1 used PEP 440 pre-release names.
 
 ## [Unreleased]
+## [0.4.0-beta1]
+The Eurotronic quirk supports the Comet Zigbee (COZB0001), and the Tuya TV02 quirk works again under Zigbee2MQTT.
 
 ### Added
 - The quirk `eurotronic_spzb0001` also detects the Eurotronic Comet Zigbee (COZB0001) under Zigbee2MQTT. The quirk id does not change.
@@ -27,6 +29,12 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
   `none` instead of `manual` until the repair `preset_keeps_changing` (#15).
 - Tuya TV02: the repair `follow_underlying_enabled` also sees the switch of the Follow Device Changes plugin, which replaces
   "Follow underlying temperature changes" in recent Versatile Thermostat cores. The setting of older cores is still read.
+### For contributors
+- The module, the test and the documentation page of the Eurotronic quirk are named `eurotronic_trv`
+  (`docs/quirks/eurotronic_trv.md`). The quirk id stays `eurotronic_spzb0001`, which the config entries store.
+- The release skill is in `.agents/skills/release/`; `.claude/skills/release/` points to it. For a stable version, the changelog
+  takes over the sections of its pre-releases.
+- `worktrees/` and `.worktrees/` are ignored by Git.
 
 ## [0.3.0]
 The stable release of 0.3.0-beta1, with a new release process. Nothing changes in the integration since 0.3.0-beta1.
