@@ -14,7 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vtherm/dashboard-sdk": "^0.4.0"
+    "@vtherm/dashboard-sdk": "^0.4.0",
+    "lit": "^3.3.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

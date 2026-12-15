@@ -25,6 +25,8 @@ async function load(): Promise<UiPluginDefinition> {
   return captured as UiPluginDefinition;
 }
 
+const context = (thermostatId: string | undefined, thermostatType: string) => ({ hass: host.hass, thermostatId, thermostatType, values: {}, centralValues: {} }) as never;
+
 beforeAll(async () => {
   host = createFakeHost({ dashboardVersion: "0.4.0" });
   host.registerPlugin({ id: "core", translations: { english: {} } as never, contributions: {} });
@@ -34,12 +36,11 @@ beforeAll(async () => {
   host.registerPlugin(plugin, { requires: ["core"], load_after: ["core_tpi"] });
 });
 
-describe("the vtherm_quirks plugin", () => {
-  it("registers without problem", () => {
-    expect(host.issues()).toEqual([]);
-  });
+const section = () => host.resolved("thermostat_config").find((entry) => entry.id === "vtherm_quirks.tab.main")!;
 
-  it("has the identifier of the Python declaration", () => {
+describe("the vtherm_quirks plugin", () => {
+  it("registers without problem, with the identifier of the Python declaration", () => {
+    expect(host.issues()).toEqual([]);
     expect(plugin.id).toBe("vtherm_quirks");
   });
 
@@ -51,14 +52,31 @@ describe("the vtherm_quirks plugin", () => {
     }
   });
 
-  it("adds no contribution to the configuration of a thermostat yet", () => {
+  it("puts the section right after the TPI section", () => {
     const ids = host.resolved("thermostat_config").map((entry) => entry.id);
-    expect(ids.filter((id) => id.startsWith("vtherm_quirks."))).toEqual([]);
-    expect(ids).toContain("core_tpi.tab.main");
+    expect(ids.indexOf("vtherm_quirks.tab.main")).toBe(ids.indexOf("core_tpi.tab.main") + 1);
+  });
+
+  it("draws its own save actions and declares no status", () => {
+    const contribution = (plugin.contributions?.thermostat_config ?? [])[0] as unknown as { save_actions?: string; status?: unknown };
+    expect(contribution.save_actions).toBe("component");
+    expect(contribution.status).toBeUndefined();
+  });
+
+  it.each(["over_climate", "over_valve"])("is visible for a saved %s thermostat", (type) => {
+    expect(host.visible([section()], context("entry_salon", type))).toHaveLength(1);
+  });
+
+  it("is hidden for an over_switch thermostat", () => {
+    expect(host.visible([section()], context("entry_salon", "over_switch"))).toHaveLength(0);
+  });
+
+  it.each(["new", "", undefined])("is hidden when the thermostat id is %j, even for an over_climate draft", (id) => {
+    expect(host.visible([section()], context(id, "over_climate"))).toHaveLength(0);
   });
 
   it("has an English catalog and complete French and German catalogs", async () => {
-    expect(plugin.translations.english["plugin.title"]).toBeTruthy();
+    expect(plugin.translations.english["tab.title"]).toBeTruthy();
     await assertCompleteTranslations(plugin.translations, ["fr", "de"]);
     expect(await findTranslationProblems(plugin.translations, ["fr", "de"])).toEqual([]);
   });

@@ -5,7 +5,7 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 ## [Unreleased]
 
 ### Added
-- A UI module for the Versatile Thermostat dashboard (skeleton): the integration serves it and declares it to `vtherm_dashboard` when the dashboard is installed. It has no screen yet.
+- A section `Quirks` in the configuration of a thermostat in `vtherm_dashboard` 0.4.0 or later: list, add, edit and delete the quirks of the underlyings, with the state and the alerts of each quirk. The form is drawn from the options of the quirk. See `docs/quirks/dashboard.md`.
 
 ### Changed
 - The first configuration flow creates the `Dashboard integration` service, and the next ones create the quirk entries. An installation that already has quirk entries gets a repair that creates the service.

@@ -38,6 +38,8 @@ This integration registers one feature manager per VTherm. The manager forwards 
 | `sonoff_trvzb` | Sonoff TRVZB (Gen1) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trvzb.md](docs/quirks/sonoff_trvzb.md) |
 | `tuya_tv02` | Tuya TV02-Zigbee, Moes TV01-ZB | Zigbee2MQTT, ZHA | [docs/quirks/tuya_tv02.md](docs/quirks/tuya_tv02.md) |
 
+With vtherm_dashboard 0.4.0 or later, the quirks can also be configured in the section **Quirks** of the thermostat: see [docs/quirks/dashboard.md](docs/quirks/dashboard.md).
+
 The `sonoff_trv_zbt` quirk replaces the [Sonoff TRV-ZBT valve kick blueprint](https://gist.github.com/bontiv/af2d59adb15bf3d522282edd662a75e4). Other quirks are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requirements
