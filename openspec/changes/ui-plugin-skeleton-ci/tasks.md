@@ -1,0 +1,33 @@
+# Tasks
+
+Read `design.md` first. This is change 2 of 3 and needs `vtherm_api` 0.13.1 (change 1, task 1.1). Python tests run in Docker on Windows.
+
+## 1. The `ui/` project
+
+- [ ] 1.1 Create `ui/package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts` and the lockfile (`npm install` once, commit `package-lock.json`). Verify: on a fresh clone `npm ci`, `npm run typecheck`, `npm test` and `npm run build` all pass.
+- [ ] 1.2 Add `custom_components/vtherm_quirks/www/` and `ui/node_modules/` to `.gitignore`. Verify: after the build `git status --short` lists nothing under `www/`.
+- [ ] 1.3 Write `src/translations.ts` and `src/main.ts` (identity `vtherm_quirks`, no contribution; fall back as design D5 if the SDK refuses an empty `contributions`). Verify: `www/vtherm-quirks.js` exists after the build and has no `.map` next to it.
+- [ ] 1.4 Write `test/plugin.test.ts` with the fake dashboard: registration without issue, the id is `vtherm_quirks`, no contribution of the plugin in `thermostat_config`, French and German catalogs complete (`assertCompleteTranslations`). Verify: `npm test` runs about 8 tests and passes.
+
+## 2. Python registration
+
+- [ ] 2.1 Add the constants (`UI_PLUGIN_ID`, `STATIC_URL`, `UI_MODULE_NAME`, `DASHBOARD_VERSION`, `WWW_DIR`) to `const.py` and read `MANIFEST_VERSION` once at import. Verify: a test reads the constants and the version of the manifest.
+- [ ] 2.2 Add `_async_register_ui_plugin` and the withdrawal in `async_unload_entry`. Verify in `tests/test_ui_plugin.py`: registered once with the versioned URL and `>=0.4,<1`; set up twice registers once; unload of the last entry withdraws it and the next setup registers it again; unload of one of two entries keeps it.
+- [ ] 2.3 Cover the no-effect cases. Verify: dashboard absent, `www/` absent, and both absent each register nothing and log nothing at warning level or above (`caplog`); the quirks entry still sets up.
+- [ ] 2.4 Change `manifest.json` (`after_dependencies`). Verify: a test asserts `dependencies` has no `vtherm_dashboard`; the CI job `hassfest` accepts the manifest.
+
+## 3. CI
+
+- [ ] 3.1 Add the job `ui` to `ci.yml`. Verify: opening the pull request shows the check `ui`, and a deliberate type error in a scratch commit turns it red.
+- [ ] 3.2 Add the job `package` to `ci.yml` (Node, build, `package_release.sh`, archive check). Verify: the check `package` is green, and red when the build step is removed in a scratch commit.
+
+## 4. Release packaging
+
+- [ ] 4.1 Make `package_release.sh` fail without `www/vtherm-quirks.js` and drop `*.map` and `node_modules` from the staging folder. Verify: run it on a clone without a build (fails, no zip) and after a build (zip created).
+- [ ] 4.2 Write `scripts/check_release_archive.py` and `tests/scripts/test_check_release_archive.py`. Verify: about 5 tests (good archive, missing module, `node_modules`, `.map`, manifest differs, missing chunk) and the script passes on the real archive.
+- [ ] 4.3 Add the Node steps and the check to the `package` job of `release.yml`. Verify: read the workflow against the spec; `publish` still `needs: [validate, package]`; run a release with a pre-release tag on a branch and open `unzip -l` of the asset.
+
+## 5. Documentation
+
+- [ ] 5.1 Write the section "UI module" and update "Releasing" in `CONTRIBUTING.md`, and the pre-check in `.agents/skills/release/SKILL.md`. Verify: follow the written steps on a clean clone, including the development entry of the dashboard.
+- [ ] 5.2 Add the lines under `## [Unreleased]` of `CHANGELOG.md` (`### Added`: the UI module skeleton; `### For contributors`: Node, the build and the archive check). Verify: `python scripts/extract_changelog_notes.py` still passes.
