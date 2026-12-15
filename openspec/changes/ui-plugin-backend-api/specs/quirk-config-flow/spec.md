@@ -26,7 +26,15 @@ A quirk configuration SHALL be accepted only when: the thermostat is a Versatile
 - **THEN** the flow shows the same refusal
 
 ### Requirement: Import step
-The config flow SHALL have a step `import` that takes the thermostat id and the quirks, validates them, sets the unique id to the thermostat id, and creates the entry. It SHALL abort with `already_configured` when an entry exists for the thermostat.
+The config flow SHALL have a step `import`. With the data `service` true it SHALL create the service entry with no form. With the thermostat id and the quirks it SHALL validate them, set the unique id to the thermostat id, and create the quirk entry, and it SHALL abort with `service_missing` when the service entry does not exist and with `already_configured` when an entry exists for the thermostat. Any other data SHALL abort with `invalid_import`.
+
+#### Scenario: Import of the service
+- **WHEN** the step receives `service` true and no service entry exists
+- **THEN** the service entry is created without a form
+
+#### Scenario: Import without service
+- **WHEN** the step receives a thermostat and no service entry exists
+- **THEN** the flow aborts with `service_missing`
 
 #### Scenario: Import for a new thermostat
 - **WHEN** the step receives a valid configuration for a thermostat without entry
@@ -48,8 +56,12 @@ Every write SHALL keep the stored structure of the entry (`target_vtherm_unique_
 - **THEN** its quirks are listed and can be updated
 
 #### Scenario: Existing flows
-- **WHEN** the user flow and the options flow run as before
-- **THEN** their steps, fields and results are unchanged and the existing tests pass without edit
+- **WHEN** the service entry exists and the user flow and the options flow run as before
+- **THEN** their quirk steps, fields and results are unchanged, and the existing tests pass with no other edit than starting from a state that has the service entry
+
+#### Scenario: Service entry among the entries
+- **WHEN** the code reads the entries of the domain
+- **THEN** the service entry is never read as a quirk entry (no target thermostat, no quirks, not counted as another loaded quirk entry)
 
 ### Requirement: Writes of one entry are serialized
 Writes to the same entry (from the options flow or from a command) SHALL be done one at a time. A write carrying a revision that is not the current one SHALL be refused.

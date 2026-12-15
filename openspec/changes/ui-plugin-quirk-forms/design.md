@@ -1,8 +1,8 @@
 # Design
 
-Part 3 of 3 of issue #11. Before: `ui-plugin-backend-api` (commands, descriptors, `import`, `vtherm_api` 0.13.1) and `ui-plugin-skeleton-ci` (`ui/` project, registration, CI, release). This change is the front end only and adds no Python.
+Part 3 of 3 of issue #11. Before: `ui-plugin-backend-api` (commands, descriptors, `import`, the service entry "Dashboard integration" and its repair, `vtherm_api` 0.13.1) and `ui-plugin-skeleton-ci` (`ui/` project, registration, CI, release). This change is the front end only and adds no Python.
 
-Labels: **DECISION** (user), **RECOMMENDATION (awaiting confirmation)**, **OPEN QUESTION**.
+Labels: **DECISION** (taken by the user; the recommendations of the first draft were all confirmed). There is no open question left.
 
 ## Context
 
@@ -41,10 +41,10 @@ Non-goals: a custom component for a single quirk; a change of any quirk; a subsc
   visible: ({ thermostatType }) => thermostatType === "over_climate" || thermostatType === "over_valve",
   status: ({ thermostatId }) => statusOf(thermostatId) }
 ```
-Visibility: DECISION 7. `save_actions: "component"`: **RECOMMENDATION (awaiting confirmation)**, because the draft writes the VTherm configuration, not ours; the section draws its own buttons and never touches the draft (spec: "The thermostat draft is not touched").
+Visibility: DECISION 7. `save_actions: "component"` (DECISION), because the draft writes the VTherm configuration, not ours; the section draws its own buttons and never touches the draft (spec: "The thermostat draft is not touched").
 
 ### D3. Status in the menu
-`status` is synchronous and cannot call the server. The section writes the result of each read into `status-cache.ts`; the function reads the cache: no entry gives `undefined` (no status). Mapping: no quirk → `off`; quirks, all configured, no alert → `complete`; quirks with a missing required entity → `incomplete { missing: n }`. RECOMMENDATION (awaiting confirmation): accept that the status appears only after the section was opened once. OPEN QUESTION 3 asks for a prefetch.
+`status` is synchronous and cannot call the server. The section writes the result of each read into `status-cache.ts`; the function reads the cache: no entry gives `undefined` (no status). Mapping: no quirk → `off`; quirks, all configured, no alert → `complete`; quirks with a missing required entity → `incomplete { missing: n }`. DECISION: no prefetch; the status appears only after the section was opened once.
 
 ### D4. Reading and refreshing
 On connect (and when `thermostatId` or `language` changes): `vtherm_quirks/thermostat` and `vtherm_quirks/describe` (all quirks compatible with the thermostat) with `language`, and `vtherm_quirks/candidates` only when a create form opens (it runs the device discovery). `vtherm_quirks/status` every 10 seconds while connected and while `document.visibilityState` is visible, one request at a time; after a write, every 2 seconds up to 30 seconds or until the state of the written underlying is no longer `not_started`. A failed refresh keeps the last data and shows the "not up to date" notice. The timer is cleared in `disconnectedCallback`. Descriptors are cached per language in the element.
@@ -55,25 +55,22 @@ On connect (and when `thermostatId` or `language` changes): `vtherm_quirks/therm
 ### D6. Saving
 One command per user action: create, update (with the `revision` read), delete (with the `revision`). While the request runs the buttons are disabled. On `saved: false` the `errors` map is shown by field (`entities.<role>` for roles). On `stale_revision` or `already_configured` the section reads again and shows a notice; the form keeps the typed values in memory so the user can reapply them (the form is closed, not silently resubmitted). The notice "saving restarts the quirks of this thermostat and resets their counters" is the DECISION 2 made visible. The answer of a write is the new state, used at once; the status polling follows (D4).
 
-### D7. Creating and deleting (RECOMMENDATIONS, awaiting confirmation)
-Deleting the last quirk of a thermostat removes the entry (change 1, R2): the UI says nothing about entries; the user sees "no quirk". Creating the first quirk uses the `import` step on the server (change 1, R3): the UI sends the same `create`. The confirmation text for a delete says that the thermostat restarts its quirks and that the device keeps the last values written to it.
+### D7. Creating and deleting (DECISIONS)
+Deleting the last quirk of a thermostat removes the quirk entry of that thermostat (change 1, D4): the UI says nothing about entries; the user sees "no quirk". It never removes the service entry "Dashboard integration", which the section cannot see or change. Creating the first quirk uses the `import` step on the server (change 1, D5): the UI sends the same `create`. The confirmation text for a delete says that the thermostat restarts its quirks and that the device keeps the last values written to it.
 
 ### D8. Translations (English required)
 English is complete; French and German are complete for titles, actions, notices, states and errors (they are short; the test fails on a key that is not in English, and checks the fallback, as the sample does). Labels and descriptions of options, roles, choices and alerts come from the server in the language of `hass.language`, so they are not in this catalog. The `language` property is declared so that the element redraws on a language change.
 
 ### D9. Documentation
-`docs/quirks/dashboard.md`: what the section does, the requirements (dashboard 0.4.0 or later, an administrator, the integration loaded: see change 1, D12), how to create the first entry when none exists, the restart and counters notice, what a delete leaves on a device, how to read alerts, and how a contributor adds an option to a quirk (it appears in the form with no front-end change, as long as it is a boolean, number or select). A line in each README quirk or features section.
+`docs/quirks/dashboard.md`: what the section does, the requirements (dashboard 0.4.0 or later, an administrator, and the service "Dashboard integration"), what the service is and why it exists (the first flow creates it, the next flows add the quirks of a thermostat; the section and the commands exist while it does), the repair that an updated installation sees and how to fix it, what happens if the service is deleted in Home Assistant (the section disappears at the next page load, the quirks keep running, the repair comes back), the restart and counters notice, what a delete leaves on a device, how to read alerts, and how a contributor adds an option to a quirk (it appears in the form with no front-end change, as long as it is a boolean, number or select). A line in each README quirk or features section.
 
 ## Open questions
 
-1. First entry (same as change 1, OPEN QUESTION 1): with no entry the section does not exist. The page `docs/quirks/dashboard.md` says to add the integration once from Home Assistant. Recommendation: accept for 0.4.0.
-2. Several underlyings on one thermostat: the quirk cards are independent, each with its own save. Recommendation: yes. A single save for all cards would mix revisions.
-3. Prefetch of the menu status: the module can call `vtherm_quirks/list` when the thermostat list shows, if the dashboard gives `hass` at that time (it does not to `status`). Recommendation: no prefetch in 0.4.0.
-4. Quirk help buttons (`vtherm-field-help`) for option descriptions: the description is shown as the helper text of the control. Recommendation: helper text only.
-5. Should deleting ask to type the quirk name? Recommendation: a simple confirmation.
+None. Settled by the user: the first-entry limit of the first draft is gone (the service entry always exists, change 1 D12), the quirk cards are independent with one save per card, no prefetch of the menu status, the description of an option is the helper text of its control (no help button), and a simple confirmation for a delete.
 
 ## Risks / Trade-offs
 
+- The section depends on the service entry: if a user deletes it in Home Assistant, the section and the commands are gone until the repair (change 1) is fixed. The documentation says so.
 - `ha-selector` and `ha-dialog` are Home Assistant components, not stable APIs; the fallbacks (plain inputs, `window.confirm`) are tested in the fake dashboard, where they are absent.
 - The status in the menu is stale or absent until the section is opened (D3).
 - The server restarts the quirks on each save; two quick saves give two restarts. The form is disabled while a request runs.

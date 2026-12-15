@@ -4,7 +4,7 @@
 
 Issue #11: quirks have no UI configuration. With the server API (change 1) and the module chain (change 2) in place, the screens can be built: an administrator opens a thermostat in vtherm_dashboard, sees the quirks of its underlyings, and creates, changes or deletes them without leaving the dashboard.
 
-This is change 3 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-ci`, then `ui-plugin-quirk-forms` (this one). It needs both: the commands `vtherm_quirks/...` and the module `vtherm_quirks` that registers.
+This is change 3 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-ci`, then `ui-plugin-quirk-forms` (this one). It needs both: the commands `vtherm_quirks/...` and the service entry of change 1, and the module `vtherm_quirks` that registers (change 2). Because the service entry always exists, the section is available even before the first quirk.
 
 ## What Changes
 
@@ -32,6 +32,6 @@ Not in this change: a custom component for one quirk (the form allows it later),
 
 - New in `ui/src/`: the section, the quirk card, the generic form, the typed client of the commands, the status cache, the translations. New in `ui/test/`: about 35 tests.
 - `ui/src/main.ts`: adds the contribution.
-- New `docs/quirks/dashboard.md`; one line in `README.md`, `README.fr.md`, `README.de.md`; lines in `CHANGELOG.md`.
+- New `docs/quirks/dashboard.md` (including the service "Dashboard integration" and its repair); one line in `README.md`, `README.fr.md`, `README.de.md`; lines in `CHANGELOG.md`.
 - No Python change, no new dependency (Lit and the SDK are already in `ui/`).
 - Estimated size: about 900 lines of TypeScript, about 700 lines of tests (about 35), about 120 lines of documentation and translations.

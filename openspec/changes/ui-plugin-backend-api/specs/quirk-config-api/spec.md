@@ -17,16 +17,20 @@ Every websocket command of the integration SHALL be refused for a user who is no
 - **WHEN** an administrator sends `vtherm_quirks/thermostat` for an existing thermostat
 - **THEN** the command is accepted
 
-### Requirement: Commands are available without an entry of the integration for the thermostat
-The commands SHALL be registered once, when the integration is set up, and SHALL answer for any Versatile Thermostat entry, whether or not an entry of this integration targets it.
+### Requirement: Commands exist while the service entry is loaded
+The commands SHALL be registered once, when the service entry is set up, and SHALL answer for any Versatile Thermostat entry, whether or not a quirk entry targets it. While the service entry is not loaded, every command SHALL answer the error `service_unavailable` and change nothing.
 
 #### Scenario: Thermostat without quirks entry
-- **WHEN** an administrator reads a thermostat that has no entry of this integration
+- **WHEN** an administrator reads a thermostat that has no quirk entry
 - **THEN** the answer says that no entry exists and lists no quirk
 
 #### Scenario: Setup twice
-- **WHEN** the integration is set up again after a reload
+- **WHEN** the service entry is set up again after a reload
 - **THEN** each command is registered once and answers once
+
+#### Scenario: Service not loaded
+- **WHEN** the service entry is removed and an administrator sends a command
+- **THEN** the error is `service_unavailable`
 
 ### Requirement: Read the quirks of a thermostat
 `vtherm_quirks/thermostat` SHALL return, for one Versatile Thermostat entry id: its name, its type, whether it is eligible (at least one compatible quirk), the id of the entry of the integration or null, the revision, and for each underlying of the thermostat the configured quirk (id, title, entities, options with defaults filled) or none.
@@ -40,7 +44,7 @@ The commands SHALL be registered once, when the integration is set up, and SHALL
 - **THEN** the error is `thermostat_not_found`
 
 ### Requirement: List the thermostats that have quirks
-`vtherm_quirks/list` SHALL return one line for each entry of the integration: the thermostat id, its name, the entry id and the number of quirks.
+`vtherm_quirks/list` SHALL return one line for each quirk entry of the integration, never the service entry: the thermostat id, its name, the entry id and the number of quirks.
 
 #### Scenario: Two entries
 - **WHEN** two thermostats have an entry

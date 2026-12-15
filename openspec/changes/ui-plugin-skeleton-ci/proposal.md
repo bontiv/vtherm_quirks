@@ -4,13 +4,13 @@
 
 Issue #11 asks for a UI plugin that vtherm_dashboard loads. Before any screen exists, the repository needs the whole chain that carries a front-end module to the user: a TypeScript project, a module that registers in the dashboard, the Python side that serves and declares it, a CI that builds and tests it, and a release archive that contains the built module. The built module is not committed, so the CI and the release are the only places where it exists. Doing this first, with an almost empty module, lets the chain be reviewed and proven before the screens (change 3) depend on it.
 
-This is change 2 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-ci` (this one), then `ui-plugin-quirk-forms`. It does not need the websocket commands of change 1 to work; it needs `vtherm_api` 0.13.1, which change 1 sets as the minimum (this change relies on `register_ui_plugin` without a guard).
+This is change 2 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-ci` (this one), then `ui-plugin-quirk-forms`. It does not need the websocket commands of change 1 to work; it needs the service entry "Dashboard integration" of change 1 (the plugin is registered when that entry is set up and withdrawn when it is unloaded) and `vtherm_api` 0.13.1, which change 1 sets as the minimum (this change relies on `register_ui_plugin` without a guard).
 
 ## What Changes
 
 - New `ui/` project: TypeScript, Vite, `@vtherm/dashboard-sdk` 0.4.0, vitest with happy-dom and the fake dashboard of the SDK, a lockfile, a build that writes `custom_components/vtherm_quirks/www/`.
 - A module that defines and registers the UI plugin `vtherm_quirks` (identity, translations, no screen yet).
-- Python: serve `www/` under `/vtherm_quirks_static` and declare the plugin with `register_ui_plugin` (`dashboard_version` `>=0.4,<1`, URL versioned by the manifest version), only when `vtherm_dashboard` is loaded and the built module exists; withdraw the declaration when the integration is unloaded. Nothing is registered and nothing is logged above debug level otherwise.
+- Python: serve `www/` under `/vtherm_quirks_static` and declare the plugin with `register_ui_plugin` (`dashboard_version` `>=0.4,<1`, URL versioned by the manifest version), only when `vtherm_dashboard` is loaded and the built module exists, at the setup of the service entry; withdraw the declaration when the service entry is unloaded or removed. It exists even when no quirk is configured. Nothing is registered and nothing is logged above debug level otherwise.
 - `manifest.json`: `after_dependencies` gains `http` and `vtherm_dashboard`. `dependencies` is unchanged.
 - `.gitignore`: `custom_components/vtherm_quirks/www/`, `ui/node_modules/`.
 - CI: a job `ui` (install, types, tests, build) and a job `package` (build the archive and check its content).

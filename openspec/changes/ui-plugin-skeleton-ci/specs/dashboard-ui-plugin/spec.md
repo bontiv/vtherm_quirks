@@ -29,8 +29,12 @@ When `vtherm_dashboard` is loaded and the built module exists, the integration S
 - **THEN** the URL carries the new version, so that the browser loads the new file
 
 #### Scenario: Set up twice
-- **WHEN** the integration is set up again (a reload, a second entry)
+- **WHEN** the service entry is set up again (a reload)
 - **THEN** the plugin stays registered once and the static path is registered once
+
+#### Scenario: No quirk entry
+- **WHEN** only the service entry exists
+- **THEN** the plugin is registered
 
 ### Requirement: No effect without the dashboard
 When `vtherm_dashboard` is not loaded, the integration SHALL register no static path and no plugin and SHALL log nothing above debug level. `vtherm_dashboard` SHALL NOT be in `dependencies` of the manifest; it SHALL be in `after_dependencies`, with `http`.
@@ -50,16 +54,20 @@ When `www/vtherm-quirks.js` does not exist (a checkout that was not built, an in
 - **WHEN** the integration is set up with the dashboard loaded and no `www/` folder
 - **THEN** nothing is registered, the quirks work, and the log has no warning or error about the module
 
-### Requirement: Withdraw on unload
-When the last loaded entry of the integration is unloaded, the declaration SHALL be withdrawn, so that a reload declares it again.
+### Requirement: Tied to the service entry
+The declaration SHALL be made when the service entry "Dashboard integration" is set up and SHALL be withdrawn when that entry is unloaded or removed. The set up, unload or removal of a quirk entry SHALL NOT change it.
 
-#### Scenario: Unload and reload
-- **WHEN** the last entry is unloaded and set up again
+#### Scenario: Unload and reload of the service
+- **WHEN** the service entry is unloaded and set up again
 - **THEN** the plugin is withdrawn at the unload and registered again at the setup
 
-#### Scenario: Another entry still loaded
-- **WHEN** one entry is unloaded while another is loaded
+#### Scenario: Quirk entry removed
+- **WHEN** a quirk entry is unloaded or removed while the service entry is loaded
 - **THEN** the declaration stays
+
+#### Scenario: Service removed
+- **WHEN** the service entry is removed in Home Assistant
+- **THEN** the plugin is no longer declared
 
 ### Requirement: Module registers and does nothing else
 The module SHALL define its elements, then register the definition with the SDK, with an English translation catalog (French and German may be partial). In this change it SHALL add no contribution.
