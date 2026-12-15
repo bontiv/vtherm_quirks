@@ -245,12 +245,11 @@
     },
     "dashboard_service_missing": {
       "title": "Service d'intégration du dashboard manquant",
-      "description": "Le service d'intégration du dashboard de Versatile Thermostat Quirks est absent, désactivé ou en échec. Vos quirks continuent de fonctionner, mais ils ne peuvent pas être configurés dans vtherm_dashboard tant que le service ne fonctionne pas. Corriger le crée, l'active ou le recharge.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Service d'intégration du dashboard",
-            "description": "Confirmez pour créer, activer ou recharger le service d'intégration du dashboard. Vos quirks ne sont pas modifiés."
+            "description": "Le service d'intégration du dashboard de Versatile Thermostat Quirks est absent, désactivé ou en échec. Vos quirks continuent de fonctionner, mais ils ne peuvent pas être configurés dans vtherm_dashboard tant que le service ne fonctionne pas. Corriger le crée, l'active ou le recharge."
           }
         },
         "abort": {

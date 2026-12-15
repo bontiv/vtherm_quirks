@@ -245,12 +245,11 @@
     },
     "dashboard_service_missing": {
       "title": "Dashboard integration service missing",
-      "description": "The Dashboard integration service of Versatile Thermostat Quirks is missing, disabled or failed. Your quirks keep working, but they cannot be configured in vtherm_dashboard until the service works. Fix creates, enables or reloads it.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Dashboard integration service",
-            "description": "Confirm to create, enable or reload the Dashboard integration service. Your quirks are not changed."
+            "description": "The Dashboard integration service of Versatile Thermostat Quirks is missing, disabled or failed. Your quirks keep working, but they cannot be configured in vtherm_dashboard until the service works. Fix creates, enables or reloads it."
           }
         },
         "abort": {

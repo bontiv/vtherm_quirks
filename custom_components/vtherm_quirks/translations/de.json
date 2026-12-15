@@ -245,12 +245,11 @@
     },
     "dashboard_service_missing": {
       "title": "Dashboard-Integrationsdienst fehlt",
-      "description": "Der Dashboard-Integrationsdienst von Versatile Thermostat Quirks fehlt, ist deaktiviert oder fehlgeschlagen. Deine Quirks laufen weiter, können aber in vtherm_dashboard nicht konfiguriert werden, bis der Dienst funktioniert. Beheben erstellt, aktiviert oder lädt ihn neu.",
       "fix_flow": {
         "step": {
           "confirm": {
             "title": "Dashboard-Integrationsdienst",
-            "description": "Bestätige, um den Dashboard-Integrationsdienst zu erstellen, zu aktivieren oder neu zu laden. Deine Quirks werden nicht geändert."
+            "description": "Der Dashboard-Integrationsdienst von Versatile Thermostat Quirks fehlt, ist deaktiviert oder fehlgeschlagen. Deine Quirks laufen weiter, können aber in vtherm_dashboard nicht konfiguriert werden, bis der Dienst funktioniert. Beheben erstellt, aktiviert oder lädt ihn neu."
           }
         },
         "abort": {
