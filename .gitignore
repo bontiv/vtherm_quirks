@@ -15,3 +15,7 @@ plans/
 # Git worktrees
 worktrees/
 .worktrees/
+
+# UI module: built by the CI and the release, never committed
+custom_components/vtherm_quirks/www/
+ui/node_modules/

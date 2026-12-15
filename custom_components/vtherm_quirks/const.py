@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 DOMAIN = "vtherm_quirks"
 FACTORY_NAME = "vtherm_quirks"
 
@@ -30,6 +33,26 @@ CONF_OPTIONS = "options"
 CONF_SERVICE = "service"
 SERVICE_TITLE = "Dashboard integration"
 
+# UI plugin of vtherm_dashboard (declared by the service entry, see __init__.py).
+UI_PLUGIN_ID = "vtherm_quirks"
+STATIC_URL = "/vtherm_quirks_static"
+UI_MODULE_NAME = "vtherm-quirks.js"
+DASHBOARD_VERSION = ">=0.4,<1"
+# The built module. It is not committed: the CI and the release build it.
+WWW_DIR = Path(__file__).parent / "www"
+DASHBOARD_DOMAIN = "vtherm_dashboard"
+
+
+def _read_manifest_version() -> str:
+    """Version of the manifest, read once at import (a file read must not run in the event loop)."""
+    try:
+        return str(json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"])
+    except (OSError, ValueError, KeyError):
+        return "0"
+
+
+MANIFEST_VERSION = _read_manifest_version()
+
 # Value of the "no quirk" choice in the config flow.
 QUIRK_NONE = "none"
 
@@ -39,6 +62,8 @@ DATA_ISSUES = "issues"
 DATA_QUIRKS = "quirks"
 DATA_LOCKS = "locks"
 DATA_COMMANDS = "commands_registered"
+DATA_STATIC = "static_registered"
+DATA_UI_PLUGIN = "ui_plugin_registered"
 
 # ---------------------------------------------------------------------------
 # Versatile Thermostat configuration keys, read from the runtime `entry_infos`.

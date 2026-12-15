@@ -68,7 +68,7 @@ confirmation.
    - `RELEASE_TAG=v<version> python scripts/validate_release_tag.py`: the format and the manifest. Before the merge into `main`, it
      reports a stable tag as not in `main`; that check is final only on the tagged commit.
    - `RELEASE_TAG=v<version> python scripts/extract_changelog_notes.py`: the section exists and is not empty.
-   - `bash scripts/package_release.sh`, then `unzip -l dist/vtherm_quirks.zip`: `manifest.json` at the root, no `__pycache__`.
+   - `cd ui && npm ci && npm run build && cd ..`, then `bash scripts/package_release.sh` and `python scripts/check_release_archive.py dist/vtherm_quirks.zip`, then `unzip -l dist/vtherm_quirks.zip`: `manifest.json` at the root, `www/vtherm-quirks.js`, no `__pycache__`.
    - `python -m pytest -q --timeout=60` (Python 3.14 and `requirements_test.txt`, as the CI).
 
    Fix anything that fails before going on.

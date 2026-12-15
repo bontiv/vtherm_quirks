@@ -4,11 +4,15 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Added
+- A UI module for the Versatile Thermostat dashboard (skeleton): the integration serves it and declares it to `vtherm_dashboard` when the dashboard is installed. It has no screen yet.
+
 ### Changed
 - The first configuration flow creates the `Dashboard integration` service, and the next ones create the quirk entries. An installation that already has quirk entries gets a repair that creates the service.
 - Requires `vtherm_api` 0.13.1 or later and Home Assistant 2026.9 or later.
 
 ### For contributors
+- The UI module is in `ui/` (Node 24, `npm ci`, `npm run build`). It is not committed: the CI jobs `ui` and `package` build it, the release archive carries it, and `scripts/check_release_archive.py` checks the archive.
 - Websocket commands `vtherm_quirks/...` (administrators only) to list, read, create, update and delete the quirks of a thermostat, and to read the option descriptors and the status. See `CONTRIBUTING.md`.
 
 ## [0.4.0-beta1]

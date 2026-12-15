@@ -13,19 +13,27 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_SERVICE,
     CONF_TARGET_VTHERM_UNIQUE_ID,
+    DASHBOARD_DOMAIN,
+    DASHBOARD_VERSION,
     DATA_FACTORY,
     DATA_QUIRKS,
+    DATA_STATIC,
+    DATA_UI_PLUGIN,
     DOMAIN,
     FACTORY_NAME,
+    MANIFEST_VERSION,
+    STATIC_URL,
+    UI_MODULE_NAME,
+    UI_PLUGIN_ID,
     VTHERM_DOMAIN,
+    WWW_DIR,
 )
-
 from .manager import find_vtherm_entity
 from .quirk_config import quirk_entries
 from .repairs import async_sync_service_issue
@@ -34,6 +42,7 @@ from .websocket import async_register_commands
 _LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 # Names the core needs from vtherm_api to call the hooks (vtherm_api >= 0.13.1).
 _REQUIRED_API_NAMES = (
     "InterfaceUnderlyingHvacModeHook",
@@ -163,11 +172,66 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     async_sync_service_issue(hass)
 
 
-@callback
-def _async_setup_service(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """The service entry: the websocket commands exist while it is loaded."""
+async def _async_register_ui_plugin(hass: HomeAssistant) -> None:
+    """Serve the built module and declare the UI plugin, when the dashboard and the module exist.
+
+    Nothing is registered, and nothing is logged above debug level, without
+    vtherm_dashboard or without the built module (a checkout that was not built).
+    """
+    if DASHBOARD_DOMAIN not in hass.config.components:
+        _LOGGER.debug("vtherm_dashboard is not loaded: no UI plugin")
+        return
+    module = WWW_DIR / UI_MODULE_NAME
+    if not await hass.async_add_executor_job(module.is_file):
+        _LOGGER.debug("UI module %s not built: no UI plugin", module)
+        return
+    http = getattr(hass, "http", None)
+    if http is None:
+        _LOGGER.debug("The http component is not loaded: no UI plugin")
+        return
+
+    from homeassistant.components.http import StaticPathConfig  # noqa: PLC0415
+    from vtherm_api import VThermAPI  # noqa: PLC0415
+
+    api = VThermAPI.get_vtherm_api(hass)
+    if api is None:
+        _LOGGER.debug("VThermAPI not found: no UI plugin")
+        return
+    data = hass.data.setdefault(DOMAIN, {})
+    if not data.get(DATA_STATIC):
+        # The URL carries the version, so the files are not cached. Home Assistant cannot unregister a static path.
+        await http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(WWW_DIR), cache_headers=False)])
+        data[DATA_STATIC] = True
+    if data.get(DATA_UI_PLUGIN):
+        api.unregister_ui_plugin(UI_PLUGIN_ID)
+    api.register_ui_plugin(
+        UI_PLUGIN_ID,
+        f"{STATIC_URL}/{UI_MODULE_NAME}?v={MANIFEST_VERSION}",
+        DASHBOARD_VERSION,
+        requires=["core"],
+        load_after=["core_tpi"],
+    )
+    data[DATA_UI_PLUGIN] = True
+    _LOGGER.debug("UI plugin %s declared", UI_PLUGIN_ID)
+
+
+def _async_withdraw_ui_plugin(hass: HomeAssistant) -> None:
+    """Withdraw the declaration of the UI plugin (the service entry is unloaded)."""
+    data = hass.data.get(DOMAIN, {})
+    if not data.pop(DATA_UI_PLUGIN, False):
+        return
+    from vtherm_api import VThermAPI  # noqa: PLC0415
+
+    api = VThermAPI.get_vtherm_api(hass)
+    if api is not None:
+        api.unregister_ui_plugin(UI_PLUGIN_ID)
+    _LOGGER.debug("UI plugin %s withdrawn", UI_PLUGIN_ID)
+
+
+async def _async_setup_service(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The service entry: the websocket commands and the UI plugin exist while it is loaded."""
     async_register_commands(hass)
-    # The UI plugin is registered here by the next change (ui-plugin-skeleton-ci).
+    await _async_register_ui_plugin(hass)
     entry.async_on_unload(entry.add_update_listener(_async_service_updated))
     async_sync_service_issue(hass)
 
@@ -179,7 +243,7 @@ async def _async_service_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Register the factory and make the targeted VTherm pick up its manager."""
     if entry.data.get(CONF_SERVICE):
-        _async_setup_service(hass, entry)
+        await _async_setup_service(hass, entry)
         return True
     _LOGGER.debug(
         "Setting up entry '%s' (%s), target VTherm %s",
@@ -260,8 +324,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unregister the factory with the last entry and release the VTherm."""
     if entry.data.get(CONF_SERVICE):
-        # Nothing to withdraw yet: the commands answer service_unavailable and
-        # the UI plugin (next change) is withdrawn here.
+        # The commands answer service_unavailable from now on, and the UI plugin is no longer declared.
+        _async_withdraw_ui_plugin(hass)
         async_sync_service_issue(hass)
         return True
     from vtherm_api import VThermAPI  # noqa: PLC0415
