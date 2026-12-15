@@ -11,3 +11,7 @@ venv/
 build/
 dist/
 plans/
+
+# Git worktrees
+worktrees/
+.worktrees/
