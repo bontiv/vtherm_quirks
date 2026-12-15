@@ -1,0 +1,40 @@
+# Tasks
+
+Read `design.md` first. This is change 3 of 3. It needs the commands of `ui-plugin-backend-api` and the module chain of `ui-plugin-skeleton-ci`. All tests are vitest with `@vtherm/dashboard-sdk/testing` (`createFakeHost`, `createFakeHass`, `setWebSocketHandler`); run `npm test` in `ui/`.
+
+## 1. Client and types
+
+- [ ] 1.1 Write `src/api.ts`: the types of the answers (thermostat, candidates, descriptors, status, write results) and one function per command, with the error codes as a union. Verify in `test/api.test.ts`: each function sends the right `type` and fields, a `saved: false` result keeps the `errors` map, an error frame gives its code.
+
+## 2. Contribution and section
+
+- [ ] 2.1 Add the contribution and the translations (`tab.title` and the first keys) to `main.ts` and `translations.ts`. Verify in `test/plugin.test.ts`: the section is right after `core_tpi.tab.main`; visible for `over_climate` and `over_valve` and not for `over_switch`; `save_actions` is `component`; every id starts with `vtherm_quirks.`.
+- [ ] 2.2 Write `status-cache.ts` and the `status` function. Verify: no status before a read, `off`, `complete` and `incomplete` after.
+- [ ] 2.3 Write `section.ts` (read, loading, error with retry, not eligible, unauthorized, cards). Verify: loading then list, failed read shows the error and no list, `unauthorized` message, two underlyings give two cards.
+- [ ] 2.4 Write `quirk-card.ts` (summary of quirk, entities and options as read-only text, state, alerts, actions). Verify: configured card and empty card with the detected quirk.
+
+## 3. Generic form
+
+- [ ] 3.1 Write `option-field.ts`. Verify: one test per descriptor type (boolean, number with bounds and unit, select with labels), an `unsupported` field is read-only and not sent, a field error is linked to its control (`aria-describedby`).
+- [ ] 3.2 Write `quirk-form.ts` for create: quirk choice with the detected one selected, prefilled entities, required roles block Save, a change of quirk replaces roles and options. Verify with the descriptors of two real quirks copied from the server tests as fixtures.
+- [ ] 3.3 Add edit: stored values, Save disabled without a change, one update command with the revision, Cancel sends nothing. Verify.
+- [ ] 3.4 Add the server errors: field errors under the fields, `stale_revision` and `already_configured` read again with a notice, a connection failure keeps the form and the typed values. Verify with one test each.
+- [ ] 3.5 Add the restart notice and the check that the draft is untouched. Verify: the notice is shown next to Save; a fake draft receives no call and no `proposeChanges`.
+
+## 4. Delete
+
+- [ ] 4.1 Write `confirm.ts` and the delete action: nothing is sent before the confirmation, the text names the quirk and the underlying and says what happens, focus goes in and returns. Verify: confirmed sends one delete with the revision, cancelled sends nothing, deleting the last quirk shows the empty state.
+
+## 5. Alerts and refresh
+
+- [ ] 5.1 Add the state and the alerts to the card (text and severity, not color alone), and the alerts without underlying at the top. Verify: running, not started, ignored, an `entity_disabled` alert, no alert area without alerts.
+- [ ] 5.2 Add the polling (10 seconds, one request at a time, stopped on disconnect and when the page is hidden; fast polling after a write up to 30 seconds). Verify with fake timers: interval, stop on removal, one failed refresh keeps the last data with the notice, a new refresh clears it.
+- [ ] 5.3 Ask the server again when `language` changes. Verify: labels change from the English fixture to the French one.
+
+## 6. Texts, documentation, release
+
+- [ ] 6.1 Complete the English, French and German catalogs. Verify: `assertCompleteTranslations` and `findTranslationProblems` for `fr` and `de` pass.
+- [ ] 6.2 Write `docs/quirks/dashboard.md` and add one line to the three READMEs. Verify by reading the page against the three specs of this change.
+- [ ] 6.3 Add the `### Added` line to `## [Unreleased]` of `CHANGELOG.md`. Verify: `python scripts/extract_changelog_notes.py` still passes.
+- [ ] 6.4 Install a release-like archive in a Home Assistant with vtherm_dashboard 0.4.0 and try: create (detected and not), edit an option, see an alert, delete, change language, thermostat over a switch has no section. Verify by the list of those steps checked in the pull request.
+- [ ] 6.5 Run `npm run typecheck`, `npm test`, `npm run build` and the archive check of change 2. Verify: all green, about 35 tests for this change.
