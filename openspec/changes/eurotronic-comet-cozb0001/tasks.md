@@ -72,3 +72,4 @@ Tasks 1 to 3.3 and 4.1 were first done in commit b5af48a (detection only). The c
 - [x] 9.3 Keep `quirk_id = "eurotronic_spzb0001"` and add a comment: the id is stored in the config entries and used by the translations, so it keeps the name of the first model. Update the module docstring, which says the same.
 - [x] 9.4 No changelog line: the rename is not visible to a user. The links to the renamed page in `CHANGELOG.md` are updated (9.2).
 - [x] 9.5 Run `pytest` (the whole suite) and `openspec validate eurotronic-comet-cozb0001 --strict`. Verify: the config flow tests that use `eurotronic_spzb0001` still pass without change.
+- [x] 9.6 Decision 14: the configuration warning `comet_loop_settings` also applies to the Spirit. Remove `_is_comet`, reword the three translations and the doc, add a test for the Spirit and keep the negative cases (settings off, no direct valve control, `over_valve`). Verify: `pytest` and `openspec validate --strict`.

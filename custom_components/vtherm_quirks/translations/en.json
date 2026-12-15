@@ -223,8 +223,8 @@
       "description": "{name}: the quirk {quirk} cannot keep the TRV mode of {underlying} on {mode}, it is now {current}. The quirk stopped correcting it: it changed 3 times in an hour, or the thermostat kept sending the same mode or sent it too often while the TRV went back to auto. Check what changes it. The quirk starts again when the thermostat leaves OFF."
     },
     "comet_loop_settings": {
-      "title": "Setting that loops with the Comet",
-      "description": "{name}: {underlying} is a Eurotronic Comet with direct valve control. On this device, the heat and off commands of the thermostat take the TRV out of mode 1, and these settings make the thermostat send the mode again and again: {settings}. Turn them off (\"Repair incorrect state\" in the advanced settings, \"Follow underlying changes\" or Follow Device Changes). Otherwise the quirk stops after a few loops (quirk {quirk})."
+      "title": "Setting that loops with the Eurotronic TRV",
+      "description": "{name}: {underlying} is a Eurotronic Spirit or Comet with direct valve control. On this device, the heat and off commands of the thermostat take the TRV out of mode 1, and these settings make the thermostat send the mode again and again: {settings}. Turn them off (\"Repair incorrect state\" in the advanced settings, \"Follow underlying changes\" or Follow Device Changes). Otherwise the quirk stops after a few loops (quirk {quirk})."
     },
     "valve_scale_percent": {
       "title": "Valve opening scale in percent",

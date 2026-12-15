@@ -1118,17 +1118,25 @@ async def test_comet_loop_settings_core_attribute(hass: HomeAssistant) -> None:
     assert issues["comet_loop_settings"].placeholders == {"settings": "follow_underlying_temp_change"}
 
 
+async def test_loop_settings_repair_for_the_spirit(hass: HomeAssistant) -> None:
+    """The Spirit and the Comet work on the same principle: the same warning for both."""
+    register_underlying(hass, *SPIRIT)
+    SpiritSim(hass).setup()
+    quirk, _ = make_quirk(hass, spirit_infos(repair_incorrect_state=True))
+    issues = {issue.key: issue for issue in quirk.check_configuration()}
+    assert issues["comet_loop_settings"].placeholders == {"settings": "repair_incorrect_state"}
+
+
 @pytest.mark.parametrize(
     "device,infos,underlying",
     [
         (COMET, spirit_infos(), CLIMATE),  # both settings off
-        (SPIRIT, spirit_infos(repair_incorrect_state=True), CLIMATE),
         (COMET, spirit_infos(repair_incorrect_state=True, **NO_VALVE), CLIMATE),
         (COMET, valve_infos(repair_incorrect_state=True), VALVE_POSITION),
     ],
-    ids=["settings_off", "spirit", "no_direct_valve", "over_valve"],
+    ids=["settings_off", "no_direct_valve", "over_valve"],
 )
-async def test_no_comet_loop_warning(hass: HomeAssistant, device, infos, underlying) -> None:
+async def test_no_loop_warning(hass: HomeAssistant, device, infos, underlying) -> None:
     register_underlying(hass, *device)
     SpiritSim(hass).setup()
     plugin_switch(hass, "off")

@@ -65,7 +65,7 @@ from ..const import (
     VT_THERMOSTAT_VALVE,
 )
 from ._zigbee_roles import RoleSpec, discover_role_entities, is_z2m
-from .base import BaseQuirk, EntityRole, QuirkIssue, get_device_of_entity, to_float
+from .base import BaseQuirk, EntityRole, QuirkIssue, to_float
 
 if TYPE_CHECKING:
     import asyncio
@@ -232,15 +232,6 @@ class EurotronicTrvQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attrib
         if vtherm_mode is not None:
             return vtherm_mode == HVAC_OFF
         return self._vtherm_off()
-
-    def _is_comet(self) -> bool:
-        """True when the underlying belongs to a Comet COZB0001."""
-        device = get_device_of_entity(self.hass, self.underlying_entity_id)
-        if device is None:
-            return False
-        model = (device.model or "").upper()
-        model_id = (getattr(device, "model_id", None) or "").upper()
-        return COZB0001_MODEL in model or COZB0001_MODEL in model_id
 
     def _in_command_window(self) -> bool:
         return (
@@ -527,13 +518,13 @@ class EurotronicTrvQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attrib
         return None
 
     def _check_comet_loop_settings(self) -> QuirkIssue | None:
-        """A Comet on over_climate loops with the settings that send the hvac_mode again."""
+        """A Spirit or a Comet on over_climate loops with the settings that send the hvac_mode again."""
         settings: list[str] = []
         if self.runtime.entry_infos.get(VT_CONF_REPAIR_INCORRECT_STATE):
             settings.append(VT_CONF_REPAIR_INCORRECT_STATE)
         if follow := self._follow_underlying_setting():
             settings.append(follow)
-        if not settings or not self._is_comet():
+        if not settings:
             return None
         return QuirkIssue(ISSUE_COMET_LOOP_SETTINGS, placeholders={"settings": ", ".join(settings)})
 

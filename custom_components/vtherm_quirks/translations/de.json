@@ -223,8 +223,8 @@
       "description": "{name}: Der Quirk {quirk} kann den Modus von {underlying} nicht auf {mode} halten, er ist jetzt {current}. Der Quirk hat aufgehört, ihn zu korrigieren: Er hat sich 3-mal in einer Stunde geändert, oder das Thermostat hat denselben Modus immer wieder oder zu oft gesendet, während das TRV auf auto zurückging. Prüfe, was ihn ändert. Der Quirk macht weiter, wenn das Thermostat OFF verlässt."
     },
     "comet_loop_settings": {
-      "title": "Einstellung, die mit dem Comet eine Schleife bildet",
-      "description": "{name}: {underlying} ist ein Eurotronic Comet mit direkter Ventilsteuerung. Bei diesem Gerät bringen die Befehle heat und off des Thermostats das TRV aus dem Modus 1, und diese Einstellungen lassen das Thermostat den Modus immer wieder senden: {settings}. Schalte sie aus („Falschen Zustand reparieren“ in den erweiterten Einstellungen, „Änderungen des Untergeordneten folgen“ oder Follow Device Changes). Sonst hört der Quirk nach einigen Schleifen auf (Quirk {quirk})."
+      "title": "Einstellung, die mit dem Eurotronic-TRV eine Schleife bildet",
+      "description": "{name}: {underlying} ist ein Eurotronic Spirit oder Comet mit direkter Ventilsteuerung. Bei diesem Gerät bringen die Befehle heat und off des Thermostats das TRV aus dem Modus 1, und diese Einstellungen lassen das Thermostat den Modus immer wieder senden: {settings}. Schalte sie aus („Falschen Zustand reparieren“ in den erweiterten Einstellungen, „Änderungen des Untergeordneten folgen“ oder Follow Device Changes). Sonst hört der Quirk nach einigen Schleifen auf (Quirk {quirk})."
     },
     "valve_scale_percent": {
       "title": "Öffnungsskala des Ventils in Prozent",

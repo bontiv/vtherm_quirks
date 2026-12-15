@@ -11,7 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 - `eurotronic_spzb0001`, `over_climate` with direct valve control: about 5 seconds after a `heat` command of Versatile Thermostat, the
   quirk writes `trv_mode` 1 again, because a Comet leaves mode 1 on `heat` and `off`. These writes have their own limit, and the quirk
   stops when the thermostat keeps sending the same mode while the TRV shows `auto`.
-- Repair issue `comet_loop_settings`: a Comet on `over_climate` with "Repair incorrect state" or "Follow underlying changes" / Follow
+- Repair issue `comet_loop_settings`: a Spirit or a Comet on `over_climate` with "Repair incorrect state" or "Follow underlying changes" / Follow
   Device Changes on.
 - For the quirk to see a reset of `trv_mode` after a battery pull, the reporting of `trv_mode` and `valve_position` must be configured
   in Zigbee2MQTT; a reset is seen at the next report. See `docs/quirks/eurotronic_trv.md`.

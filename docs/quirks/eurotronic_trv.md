@@ -61,7 +61,7 @@ On a Comet (one device observed, firmware `00560210`, one run each) the system m
 - `system_mode: off` and `system_mode: heat` set `trv_mode` to `2`;
 - `trv_mode: 1` sets `system_mode` to `auto`.
 
-So each `heat` or `off` command of VTherm takes the valve out of direct control, and the device then shows `auto` while VTherm wants `heat`. The Spirit may do the same: not confirmed.
+So each `heat` or `off` command of VTherm takes the valve out of direct control, and the device then shows `auto` while VTherm wants `heat`. The Spirit is treated the same way (the coupling is measured on the Comet only; for the Spirit it is not confirmed).
 
 What the quirk does with `over_climate` and direct valve control, for both models:
 
@@ -77,10 +77,10 @@ The quirk never sends a hvac_mode itself.
 
 These delays are first guesses, to adjust after tests on real devices.
 
-### Settings to keep off with a Comet on over_climate
+### Settings to keep off with a Spirit or a Comet on over_climate
 
-- **Repair incorrect state** (`repair_incorrect_state`, in the advanced settings of VTherm or of its central configuration): VTherm sees the Comet in `auto` while it wants `heat` and sends `heat` again on every cycle, which starts the coupling again.
-- **Follow underlying changes** (the switch of older VTherm versions) or the plugin **Follow Device Changes**: it adopts the `auto` shown by the Comet, so VTherm leaves `heat`.
+- **Repair incorrect state** (`repair_incorrect_state`, in the advanced settings of VTherm or of its central configuration): VTherm sees the device in `auto` while it wants `heat` and sends `heat` again on every cycle, which starts the coupling again.
+- **Follow underlying changes** (the switch of older VTherm versions) or the plugin **Follow Device Changes**: it adopts the `auto` shown by the device, so VTherm leaves `heat`.
 
 The quirk raises the repair issue `comet_loop_settings` when one of them is on.
 
@@ -93,7 +93,7 @@ The quirk raises the repair issue `comet_loop_settings` when one of them is on.
   - opening degree entity: `valve_position`;
   - no closing degree entity;
   - max opening degree: empty, or 255. VTherm then scales the opening to the maximum of `valve_position`. With 100, the valve never opens more than about 39 %.
-  - with a Comet: see "Settings to keep off".
+  - with a Spirit or a Comet: see "Settings to keep off".
 
 The `valve_position` range is 0 to 255 for both models (see the page of each device on zigbee2mqtt.io).
 
@@ -104,7 +104,7 @@ If you used the SPZB0001 fix of Better Thermostat, remove it: both would write `
 | Issue | Meaning |
 |---|---|
 | `trv_mode_keeps_changing` | The quirk stopped: the TRV left the wanted mode 3 times in an hour, or VTherm sent the same mode again while the TRV was in `auto`, or sent commands too often. It starts again when the thermostat leaves OFF. |
-| `comet_loop_settings` | A Comet on `over_climate` with direct valve control, with "Repair incorrect state" or "Follow underlying changes" / Follow Device Changes on. Turn them off. |
+| `comet_loop_settings` | A Spirit or a Comet on `over_climate` with direct valve control, with "Repair incorrect state" or "Follow underlying changes" / Follow Device Changes on. Turn them off. |
 | `valve_scale_percent` | VTherm drives `valve_position` on a 0 to 100 scale while it goes up to 255. Empty the max opening degree of the VTherm. |
 | `closing_entity_not_supported` | A closing degree entity is configured in the VTherm: the device has none. |
 | `opening_entity_mismatch` | The opening degree entity of the VTherm is not `valve_position`. |
