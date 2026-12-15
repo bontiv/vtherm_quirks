@@ -9,6 +9,8 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -302,3 +304,60 @@ async def test_incompatible_quirk_is_reported(hass: HomeAssistant) -> None:
         DOMAIN, f"{entry.entry_id}_{found['climate']}_incompatible_quirk"
     )
     assert issue is not None
+
+
+async def test_over_valve_flow_finds_the_eurotronic(hass: HomeAssistant) -> None:
+    """over_valve: the device is found from its valve_position number, the roles are discovered."""
+    config_entry = MockConfigEntry(domain="mqtt")
+    config_entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={("mqtt", "0x0015bc001b02")},
+        manufacturer="Eurotronic",
+        model="Comet Zigbee wireless heater thermostat",
+        model_id="COZB0001",
+    )
+    registry = er.async_get(hass)
+
+    def register(domain: str, name: str) -> str:
+        return registry.async_get_or_create(
+            domain,
+            "mqtt",
+            f"0x0015bc001b02_{name}_zigbee2mqtt",
+            config_entry=config_entry,
+            device_id=device.id,
+            suggested_object_id=f"comet_{name}",
+        ).entity_id
+
+    mode = register("select", "trv_mode")
+    position = register("number", "valve_position")
+    add_vtherm_entry(
+        hass,
+        thermostat_type="thermostat_over_valve",
+        underlying_entity_ids=[position],
+        opening_degree_entity_ids=[],
+    )
+
+    result = await start_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"target_vtherm_unique_id": VTHERM_ENTRY_ID}
+    )
+    assert result["step_id"] == "quirk"
+    assert result["data_schema"]({}) == {"quirk": "eurotronic_spzb0001"}
+    selector_config = next(iter(result["data_schema"].schema.values())).config
+    assert list(selector_config["options"]) == ["none", "eurotronic_spzb0001"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"quirk": "eurotronic_spzb0001"}
+    )
+
+    assert result["step_id"] == "entities"
+    assert suggested(result["data_schema"], "trv_mode") == mode
+    assert suggested(result["data_schema"], "valve_position") == position
+    entities = {"trv_mode": mode, "valve_position": position}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entities)
+
+    # The quirk has no option: the entry is created.
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["quirks"] == {
+        position: {"quirk": "eurotronic_spzb0001", "entities": entities, "options": {}}
+    }

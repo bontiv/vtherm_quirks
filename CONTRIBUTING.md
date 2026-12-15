@@ -17,7 +17,7 @@ custom_components/vtherm_quirks/
     base.py          # BaseQuirk, EntityRole, QuirkIssue
     _tuya_preset.py  # TuyaPresetQuirk: keeps a Tuya preset in line with the mode of VTherm
     _zigbee_roles.py # RoleSpec: finds the entities of a device under Zigbee2MQTT and ZHA
-    eurotronic_spzb0001.py
+    eurotronic_trv.py
     moes_trv601.py
     sonoff_trv_zbt.py
     sonoff_trvzb.py

@@ -20,8 +20,8 @@ from custom_components.vtherm_quirks.quirks import (
     underlying_type_of,
     vtherm_scopes_of,
 )
-from custom_components.vtherm_quirks.quirks.eurotronic_spzb0001 import (
-    EurotronicSpzb0001Quirk,
+from custom_components.vtherm_quirks.quirks.eurotronic_trv import (
+    EurotronicTrvQuirk,
 )
 from custom_components.vtherm_quirks.quirks.honeywell_evohome import (
     HoneywellEvohomeQuirk,
@@ -93,7 +93,7 @@ def test_scopes_and_underlying_type() -> None:
 def test_compatible_quirks() -> None:
     """Only quirks matching the type and the scope are compatible."""
     assert compatible_quirks(vtherm_entry_infos()) == [
-        EurotronicSpzb0001Quirk,
+        EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,
         MoesTrv601Quirk,
         SonoffTrvZbtQuirk,
@@ -102,12 +102,16 @@ def test_compatible_quirks() -> None:
     ]
     # Without direct valve control only the quirks of the plain over_climate remain.
     assert compatible_quirks(vtherm_entry_infos(auto_regulation_mode="auto_regulation_slow")) == [
-        EurotronicSpzb0001Quirk,
+        EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,
         MoesTrv601Quirk,
         TuyaTv02Quirk,
     ]
     assert compatible_quirks({"thermostat_type": "thermostat_over_switch"}) == []
+    # over_valve: only the Eurotronic quirk drives a valve_position underlying.
+    assert compatible_quirks({"thermostat_type": "thermostat_over_valve"}) == [
+        EurotronicTrvQuirk
+    ]
 
 
 @pytest.mark.parametrize("kind", ["z2m", "zha"])

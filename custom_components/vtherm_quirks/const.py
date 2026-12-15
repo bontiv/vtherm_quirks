@@ -47,6 +47,8 @@ VT_CONF_CLOSING_DEGREE_LIST = "closing_degree_entity_ids"
 VT_CONF_MAX_CLOSING_DEGREE = "max_closing_degree"
 VT_CONF_MAX_OPENING_DEGREES = "max_opening_degrees"
 VT_CONF_SYNC_DEVICE_INTERNAL_TEMP = "sync_device_internal_temp"
+# Option of VTherm that sends the hvac_mode again when the underlying reports another one.
+VT_CONF_REPAIR_INCORRECT_STATE = "repair_incorrect_state"
 
 VT_THERMOSTAT_SWITCH = "thermostat_over_switch"
 VT_THERMOSTAT_CLIMATE = "thermostat_over_climate"
@@ -72,6 +74,7 @@ UNDERLYING_VALVE = "valve"
 # HVAC modes as passed by the hooks (plain strings).
 # ---------------------------------------------------------------------------
 HVAC_OFF = "off"
+HVAC_AUTO = "auto"
 STATE_UNAVAILABLE = "unavailable"
 STATE_UNKNOWN = "unknown"
 
