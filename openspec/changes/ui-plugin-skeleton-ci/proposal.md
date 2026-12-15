@@ -25,11 +25,11 @@ This is change 2 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-
 
 ### Modified Capabilities
 - `continuous-integration`: the CI also builds and tests the UI module and checks the release archive.
-- `release-packaging`: the archive contains the built UI module and is checked before it is published.
+- `release-packaging`: the archive contains the built UI module and is checked before it is published; the requirement "Checks before publishing" now names the UI and archive checks.
 
 ## Impact
 
 - New: `ui/` (about 8 files), `scripts/check_release_archive.py`, `tests/test_ui_plugin.py`, `tests/scripts/test_check_release_archive.py`.
 - Changed: `custom_components/vtherm_quirks/__init__.py` (registration), `const.py`, `manifest.json`, `.gitignore`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `scripts/package_release.sh`, `CONTRIBUTING.md` (UI section, Releasing), `.agents/skills/release/SKILL.md` (build step), `CHANGELOG.md`.
 - New tooling: Node and npm in CI and for contributors who touch `ui/`. A contributor who only changes Python needs neither.
-- Estimated size: about 150 lines of Python, about 250 lines of TypeScript and configuration, about 120 lines of workflow and scripts, about 25 tests (about 12 Python, about 8 vitest, about 5 for the archive check).
+- Estimated size: about 150 lines of Python, about 250 lines of TypeScript and configuration, about 120 lines of workflow and scripts, about 28 tests (about 13 Python, about 8 vitest, about 7 for the archive check).

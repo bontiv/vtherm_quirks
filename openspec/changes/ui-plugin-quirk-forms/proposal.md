@@ -8,7 +8,7 @@ This is change 3 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-
 
 ## What Changes
 
-- A section "Quirks" in the configuration menu of `over_climate` and `over_valve` thermostats, placed after the TPI section, with a status in the menu.
+- A section "Quirks" in the configuration menu of saved `over_climate` and `over_valve` thermostats (hidden on the creation page), placed after the TPI section. It declares no menu status (the status of the dashboard is a pure function of its context).
 - In the section: one card per underlying of the thermostat, with its quirk (detected, configured, running, alerts) or an "Add a quirk" action.
 - Create: choice of the quirk (the detected one preselected), the entities of its roles (prefilled by the discovery), the options.
 - Edit: the same form with the stored values. Delete: with a confirmation that says what happens to the running quirk.
@@ -30,8 +30,8 @@ Not in this change: a custom component for one quirk (the form allows it later),
 
 ## Impact
 
-- New in `ui/src/`: the section, the quirk card, the generic form, the typed client of the commands, the status cache, the translations. New in `ui/test/`: about 35 tests.
+- New in `ui/src/`: the section, the quirk card, the generic form, the typed client of the commands, the translations. New in `ui/test/`: about 40 tests.
 - `ui/src/main.ts`: adds the contribution.
 - New `docs/quirks/dashboard.md` (including the service "Dashboard integration" and its repair); one line in `README.md`, `README.fr.md`, `README.de.md`; lines in `CHANGELOG.md`.
 - No Python change, no new dependency (Lit and the SDK are already in `ui/`).
-- Estimated size: about 900 lines of TypeScript, about 700 lines of tests (about 35), about 120 lines of documentation and translations.
+- Estimated size: about 950 lines of TypeScript, about 800 lines of tests (about 40), about 120 lines of documentation and translations.

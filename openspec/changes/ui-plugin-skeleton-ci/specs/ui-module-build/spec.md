@@ -18,7 +18,7 @@ The folder `custom_components/vtherm_quirks/www/` SHALL be ignored by git. No bu
 - **THEN** `www/` does not exist and the Python tests pass
 
 ### Requirement: Reproducible commands
-`ui/` SHALL provide the commands `npm run typecheck`, `npm test` and `npm run build`, usable after `npm ci` with the committed lockfile. The SDK SHALL be pinned to the 0.4 series (`@vtherm/dashboard-sdk` 0.4.0).
+`ui/` SHALL provide the commands `npm run typecheck`, `npm test` and `npm run build`, usable after `npm ci` with the committed lockfile. The SDK SHALL be limited to the 0.4 series (`@vtherm/dashboard-sdk` `^0.4.0`, 0.4.0 or later and before 0.5).
 
 #### Scenario: Clean install
 - **WHEN** `npm ci` then the three commands run on a fresh clone

@@ -24,6 +24,10 @@ The alerts of the status SHALL be shown in the card of their underlying, with th
 - **WHEN** the status has the alert `entity_disabled` for an underlying
 - **THEN** the card shows its title and description and a warning severity
 
+#### Scenario: Hostile placeholder
+- **WHEN** an alert description contains the name of a thermostat that holds HTML
+- **THEN** it is shown as text
+
 #### Scenario: No alert
 - **WHEN** the status has no alert
 - **THEN** no alert area is shown

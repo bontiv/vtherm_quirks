@@ -17,6 +17,17 @@ The release SHALL attach `vtherm_quirks.zip`, the name given by `filename` in `h
 - **WHEN** the archive is listed
 - **THEN** it holds no `ui/`, no `node_modules`, no `.map` file and no `tests` folder
 
+### Requirement: Checks before publishing
+The release SHALL pass every job of the continuous integration (HACS validation, hassfest, tests, build and tests of the UI module, build and check of the archive) on the tagged commit before it builds the archive or creates the Release.
+
+#### Scenario: Failing test on the tag
+- **WHEN** a test fails on the tagged commit
+- **THEN** no archive and no GitHub Release are created
+
+#### Scenario: Failing UI check on the tag
+- **WHEN** the type check or a test of the UI module fails on the tagged commit
+- **THEN** no archive and no GitHub Release are created
+
 ## ADDED Requirements
 
 ### Requirement: The module is built before the archive
@@ -40,6 +51,10 @@ The release SHALL check the content of the archive (the files that must be there
 #### Scenario: Unwanted file
 - **WHEN** the archive holds a `node_modules` folder
 - **THEN** the check fails with the path and no Release is created
+
+#### Scenario: Directory entries
+- **WHEN** the archive lists directory entries such as `www/`
+- **THEN** they are not counted as files and do not fail the check
 
 #### Scenario: Good archive
 - **WHEN** the archive holds the integration, the manifest unchanged and the module

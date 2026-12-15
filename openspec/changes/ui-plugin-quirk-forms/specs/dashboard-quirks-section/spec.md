@@ -18,7 +18,7 @@ The module SHALL contribute one section to `thermostat_config` with the identifi
 - **THEN** its `save_actions` is `component`, so the dashboard draws no save card under it
 
 ### Requirement: Visible for over_climate and over_valve only
-The section SHALL be visible for a thermostat of type `over_climate` or `over_valve` and for no other type.
+The section SHALL be visible for a saved thermostat of type `over_climate` or `over_valve` and for no other type. It SHALL be hidden when the thermostat id is empty or is `new` (the creation page). The type is the one of the draft shown by the dashboard; the server answers for the saved type.
 
 #### Scenario: Over climate
 - **WHEN** the visibility is evaluated for an `over_climate` thermostat
@@ -27,6 +27,18 @@ The section SHALL be visible for a thermostat of type `over_climate` or `over_va
 #### Scenario: Over valve
 - **WHEN** the visibility is evaluated for an `over_valve` thermostat
 - **THEN** the section is visible
+
+#### Scenario: New thermostat
+- **WHEN** the visibility is evaluated on the creation page, where the thermostat id is `new`, for an `over_climate` type taken from the unsaved draft
+- **THEN** the section is not visible
+
+#### Scenario: No thermostat id
+- **WHEN** the thermostat id is empty or undefined
+- **THEN** the section is not visible
+
+#### Scenario: Type changed in the draft
+- **WHEN** the user changes the type in the draft to `over_climate` while the saved type has no compatible quirk
+- **THEN** the section is visible and shows the message that no quirk fits the saved thermostat
 
 #### Scenario: Over switch
 - **WHEN** the visibility is evaluated for an `over_switch` thermostat
@@ -47,16 +59,16 @@ The section SHALL show one card for each underlying of the thermostat, with its 
 - **WHEN** the server says that the thermostat is not eligible
 - **THEN** the section shows a message that no quirk fits this thermostat and no add action
 
-### Requirement: Status in the menu
-The menu entry SHALL show a status: `off` when the thermostat has no quirk, `complete` when it has quirks and no alert and every required entity is set, and `incomplete` with the number of quirks that miss a required entity. Before the section was read once, no status SHALL be shown.
+### Requirement: No status in the menu
+The contribution SHALL NOT declare a `status` function, because the state of the quirks is read from the server and the status of the dashboard is a pure function of its context. The section SHALL show the state of each quirk inside its own page.
 
-#### Scenario: Before the first read
-- **WHEN** the menu is drawn and the section was never opened
-- **THEN** no status is shown
+#### Scenario: Contribution
+- **WHEN** the contribution is read
+- **THEN** it has no `status`
 
-#### Scenario: After reading
-- **WHEN** the section read a thermostat with one quirk that misses an entity
-- **THEN** the status is `incomplete` with 1
+#### Scenario: State inside the section
+- **WHEN** the section is opened for a thermostat with one quirk that misses an entity
+- **THEN** the card of that quirk says so
 
 ### Requirement: Loading and failure states
 The section SHALL show a loading indicator while it reads, and an error message with a retry action when a read fails. It SHALL NOT show a stale list as if it were current after a failed read.

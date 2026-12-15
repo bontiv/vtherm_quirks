@@ -76,6 +76,10 @@ The commands SHALL be registered once, when the service entry is set up, and SHA
 - **WHEN** the underlying already has a quirk
 - **THEN** the error is `already_configured` and nothing is written
 
+#### Scenario: Two creates at once
+- **WHEN** two creates for two underlyings of a thermostat without entry arrive together
+- **THEN** both succeed and the entry holds both quirks
+
 ### Requirement: Update a quirk
 `vtherm_quirks/update` SHALL replace the entities and the options of the quirk of an underlying, keeping its quirk id, and SHALL refuse a request made from an older revision.
 
@@ -120,6 +124,10 @@ The commands SHALL refuse a field that they do not define, and SHALL accept as i
 - **WHEN** a command carries a field that it does not define
 - **THEN** the request is refused as invalid and nothing is written
 
+#### Scenario: Invalid language
+- **WHEN** a command carries a `language` that is not a language tag (for example `../../x`)
+- **THEN** it is refused as invalid before any lookup and nothing is read or written
+
 #### Scenario: Unknown option key
 - **WHEN** an update carries an option that the quirk does not define
 - **THEN** it is refused and not stored
@@ -130,6 +138,10 @@ The commands SHALL refuse a field that they do not define, and SHALL accept as i
 #### Scenario: Running quirk with an alert
 - **WHEN** a quirk reports the issue `entity_disabled`
 - **THEN** the status lists that alert with the title and the description of the language asked, placeholders filled
+
+#### Scenario: Two readers at once
+- **WHEN** two status requests for the same thermostat arrive together (two browser tabs)
+- **THEN** both are answered with the same state and neither waits for the other
 
 #### Scenario: Thermostat not started
 - **WHEN** the thermostat has no manager of the integration yet

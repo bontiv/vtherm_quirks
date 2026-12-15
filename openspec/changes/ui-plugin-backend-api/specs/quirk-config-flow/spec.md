@@ -7,7 +7,7 @@ Keep one validation and one write path for the quirk configuration, whether it c
 ## ADDED Requirements
 
 ### Requirement: One validation for every source
-A quirk configuration SHALL be accepted only when: the thermostat is a Versatile Thermostat entry that is not its central configuration; the underlying belongs to the thermostat; the quirk is compatible with the thermostat; each entity key is a role of the quirk, has an entity id of an accepted domain, and every required role is filled; and the options pass `resolve_options` of the quirk. The config flow, the options flow, the `import` step and the websocket commands SHALL apply this validation.
+A quirk configuration SHALL be accepted only when its thermostat, underlying, quirk, entities and options pass the same checks, whether it comes from the config flow, the options flow, the `import` step or a websocket command. The checks are the compatibility of the quirk, the entity ids (format `cv.entity_id`, accepted domain, required roles) and `resolve_options`.
 
 #### Scenario: Entity of the wrong domain
 - **WHEN** a role that accepts `number` entities receives a `sensor` entity id
@@ -15,6 +15,10 @@ A quirk configuration SHALL be accepted only when: the thermostat is a Versatile
 
 #### Scenario: Required role missing
 - **WHEN** a required role is empty
+- **THEN** the configuration is refused with an error on that role
+
+#### Scenario: Malformed entity id
+- **WHEN** a role receives a value that is not an entity id
 - **THEN** the configuration is refused with an error on that role
 
 #### Scenario: Incompatible quirk
@@ -63,16 +67,47 @@ Every write SHALL keep the stored structure of the entry (`target_vtherm_unique_
 - **WHEN** the code reads the entries of the domain
 - **THEN** the service entry is never read as a quirk entry (no target thermostat, no quirks, not counted as another loaded quirk entry)
 
-### Requirement: Writes of one entry are serialized
-Writes to the same entry (from the options flow or from a command) SHALL be done one at a time. A write carrying a revision that is not the current one SHALL be refused.
+### Requirement: Writes of one thermostat are serialized
+Writes for the same thermostat (from the options flow or from a command), including the creation of its first quirk when no entry exists, SHALL be done one at a time. A write carrying a revision that is not the current one SHALL be refused. The revision and the detection of a change SHALL compare the resolved configuration, so that equal values written differently (`1` and `1.0`) are the same.
 
 #### Scenario: Two updates at once
 - **WHEN** two updates of the same entry arrive together
 - **THEN** they are applied one after the other, and the second is refused as `stale_revision` if it carried the first revision
 
+#### Scenario: Two creates at once without entry
+- **WHEN** two creates for two underlyings of a thermostat without entry arrive together
+- **THEN** both succeed, the first creates the entry and the second adds its underlying to it
+
+#### Scenario: Create on a configured underlying
+- **WHEN** two creates for the same underlying arrive together
+- **THEN** the first succeeds and the second is refused as `already_configured`
+
+#### Scenario: Equal value written differently
+- **WHEN** an update carries `1` for an option stored as `1.0`
+- **THEN** `changed` is false and the thermostat is not reloaded
+
+### Requirement: The options flow applies only what it changed
+The options flow SHALL write, for each underlying, only a decision that differs from the quirks that the entry held when the flow started: a new or changed quirk, the choice `none` (which deletes the quirk of that underlying), and an underlying that is no longer in the thermostat (which is deleted). A decision equal to the snapshot SHALL NOT be written. When every decision is `none`, the flow SHALL abort with `no_quirk_selected` and write nothing.
+
 #### Scenario: Options flow finishes after a UI write
-- **WHEN** the options flow was opened before a UI write and finishes after it
-- **THEN** its result does not erase the quirks that the UI wrote in the meantime for other underlyings
+- **WHEN** the options flow was opened before a UI write to another underlying and finishes after it
+- **THEN** its result does not erase the quirk that the UI wrote in the meantime
+
+#### Scenario: Choose none
+- **WHEN** the user chooses `none` for an underlying that has a quirk and keeps another quirk
+- **THEN** the quirk of that underlying is deleted and the other stays
+
+#### Scenario: Underlying removed from the thermostat
+- **WHEN** the entry holds a quirk for an underlying that the thermostat no longer lists, and the flow finishes
+- **THEN** that quirk is deleted
+
+#### Scenario: Everything none
+- **WHEN** every underlying is set to `none`
+- **THEN** the flow aborts with `no_quirk_selected` and the entry is unchanged
+
+#### Scenario: Entry removed while the flow is open
+- **WHEN** the UI deletes the last quirk (the entry is removed) while the options flow is open, and the flow finishes
+- **THEN** nothing is written, no error is raised and the flow aborts with `entry_removed`
 
 ### Requirement: A write reloads the thermostat
 When the data of the entry changes, only the targeted Versatile Thermostat SHALL be reloaded so that it rebuilds its quirk instances, which resets their counters. A write that leaves the data unchanged SHALL NOT reload it. Removing an entry SHALL release the thermostat as today.
@@ -89,12 +124,16 @@ When the data of the entry changes, only the targeted Versatile Thermostat SHALL
 - **WHEN** the quirk of a running thermostat is deleted
 - **THEN** the thermostat is reloaded and the quirk instance is stopped, with its background tasks cancelled
 
-### Requirement: Minimum vtherm_api version
-The integration SHALL require `vtherm_api` 0.13.1 or later in its manifest and its test requirements, and every text of the repository that states the minimum SHALL say 0.13.1.
+### Requirement: Minimum versions
+The integration SHALL require `vtherm_api` 0.13.1 or later in its manifest and its test requirements, and every text of the repository that states the minimum SHALL say 0.13.1. It SHALL require Home Assistant 2026.9 or later in `hacs.json` and in the READMEs.
 
 #### Scenario: Manifest
 - **WHEN** the manifest is read
 - **THEN** `requirements` holds `vtherm_api>=0.13.1`
+
+#### Scenario: Home Assistant minimum
+- **WHEN** `hacs.json` and the READMEs are read
+- **THEN** `homeassistant` is `2026.9.0` and the READMEs say Home Assistant 2026.9 or later
 
 #### Scenario: Texts
 - **WHEN** the READMEs, CONTRIBUTING.md, the repair `hooks_unavailable` in the three languages, the comment of the CI and the CHANGELOG are searched for the minimum

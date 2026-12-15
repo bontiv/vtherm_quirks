@@ -24,10 +24,10 @@ Read `design.md` first. This is change 2 of 3 and needs `vtherm_api` 0.13.1 (cha
 ## 4. Release packaging
 
 - [ ] 4.1 Make `package_release.sh` fail without `www/vtherm-quirks.js` and drop `*.map` and `node_modules` from the staging folder. Verify: run it on a clone without a build (fails, no zip) and after a build (zip created).
-- [ ] 4.2 Write `scripts/check_release_archive.py` and `tests/scripts/test_check_release_archive.py`. Verify: about 5 tests (good archive, missing module, `node_modules`, `.map`, manifest differs, missing chunk) and the script passes on the real archive.
+- [ ] 4.2 Write `scripts/check_release_archive.py` and `tests/scripts/test_check_release_archive.py`. Verify: about 7 tests (good archive, missing module, `node_modules`, `.map`, manifest differs, missing chunk, directory entries ignored) and the script passes on the real archive. The archive of a clean build holds the 25 tracked files of `custom_components/vtherm_quirks/` plus the built module and its chunks, and the directory entries that `zip -r` adds are not counted.
 - [ ] 4.3 Add the Node steps and the check to the `package` job of `release.yml`. Verify: read the workflow against the spec; `publish` still `needs: [validate, package]`; run a release with a pre-release tag on a branch and open `unzip -l` of the asset.
 
 ## 5. Documentation
 
-- [ ] 5.1 Write the section "UI module" and update "Releasing" in `CONTRIBUTING.md`, and the pre-check in `.agents/skills/release/SKILL.md`. Verify: follow the written steps on a clean clone, including the development entry of the dashboard.
+- [ ] 5.1 Write the section "UI module" and update "Releasing" in `CONTRIBUTING.md` (including line 197, the list of jobs `hacs, hassfest, python`, which becomes `hacs, hassfest, python, ui, package`), and the pre-check in `.agents/skills/release/SKILL.md`. Verify: follow the written steps on a clean clone, including the development entry of the dashboard.
 - [ ] 5.2 Add the lines under `## [Unreleased]` of `CHANGELOG.md` (`### Added`: the UI module skeleton; `### For contributors`: Node, the build and the archive check). Verify: `python scripts/extract_changelog_notes.py` still passes.

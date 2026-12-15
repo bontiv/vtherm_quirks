@@ -13,13 +13,17 @@ The form SHALL draw one control per option descriptor: a switch for `boolean`, a
 - **WHEN** the descriptor of `min_setpoint` is drawn
 - **THEN** a number control with its bounds, step and unit and the label of the server is shown
 
+#### Scenario: Slider mode kept
+- **WHEN** the descriptor of a number has the mode `slider`
+- **THEN** the control is a slider with the bounds and step of the descriptor, and a number with the mode `box` is drawn as a number box
+
 #### Scenario: Select field
 - **WHEN** the descriptor of `temperature_source` is drawn
 - **THEN** a choice list with the labels of the choices is shown
 
 #### Scenario: Unsupported field
-- **WHEN** a descriptor has the type `unsupported`
-- **THEN** the form shows that this option cannot be edited here and keeps its stored value unchanged
+- **WHEN** a descriptor has the type `unsupported` and the quirk is edited
+- **THEN** the form shows that this option cannot be edited here and the update sends its stored value back unchanged, not the default
 
 #### Scenario: Quirk without option
 - **WHEN** a quirk has no option
@@ -103,12 +107,23 @@ The section SHALL NOT read, change or save the draft of the configuration of the
 - **WHEN** the user has unsaved changes in another section and saves a quirk
 - **THEN** the unsaved changes stay unsaved and no thermostat setting is written
 
+### Requirement: Server texts are shown as text
+Every text that comes from the server or from the user (labels, descriptions, alert texts, thermostat names, entity ids) SHALL be drawn as text and never interpreted as HTML. The sources SHALL NOT use `unsafeHTML`, `innerHTML` or `insertAdjacentHTML`.
+
+#### Scenario: Hostile name
+- **WHEN** a thermostat name or an alert text is `<img src=x onerror=alert(1)>`
+- **THEN** it is shown literally and the element has no `img` child
+
+#### Scenario: Scan of the sources
+- **WHEN** the sources of `ui/src` are scanned
+- **THEN** none uses `unsafeHTML`, `innerHTML` or `insertAdjacentHTML`
+
 ### Requirement: Texts and language
-Every text of the section SHALL come from the translation catalog (English complete, French and German at least for the titles, the actions and the notices), and the texts that come from the server (labels, descriptions, alerts) SHALL be asked in the language of the user and asked again when it changes.
+Every text of the section SHALL come from the translation catalog (English complete, French and German at least for the titles, the actions and the notices), and the texts that come from the server (labels, descriptions, alerts) SHALL be asked in the language of `hass` and asked again when it changes.
 
 #### Scenario: Language change
-- **WHEN** the user changes the language
-- **THEN** the descriptors are read again and the labels are shown in the new language
+- **WHEN** the user changes the language and the dashboard gives a new `hass`
+- **THEN** the descriptors are read again with the new language and the labels are shown in it, with no `language` property given by the dashboard
 
 #### Scenario: Missing French key
 - **WHEN** a French key is missing

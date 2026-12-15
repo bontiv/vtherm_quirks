@@ -62,7 +62,7 @@ The options flow of the service entry SHALL abort with a reason that says that q
 - **THEN** the flow aborts with `service_no_options`
 
 ### Requirement: Repair when the service is missing
-At startup, and each time an entry of the domain is removed or set up, the integration SHALL create a fixable repair `dashboard_service_missing` when at least one quirk entry exists and the service entry does not, and SHALL delete it otherwise.
+At startup, and each time an entry of the domain is removed, set up, enabled or disabled, the integration SHALL create a fixable repair `dashboard_service_missing` when at least one quirk entry exists and the service is not usable (missing, disabled, or in a failed state), and SHALL delete it otherwise. A service entry that is loading or reloading is usable.
 
 #### Scenario: Updated installation
 - **WHEN** Home Assistant starts with quirk entries and no service entry
@@ -76,16 +76,36 @@ At startup, and each time an entry of the domain is removed or set up, the integ
 - **WHEN** the service entry is removed while quirk entries exist
 - **THEN** the repair is created
 
+#### Scenario: Service disabled
+- **WHEN** the service entry exists but is disabled and quirk entries exist
+- **THEN** the repair exists, the quirks keep running, and the commands answer `service_unavailable`
+
+#### Scenario: Service enabled again
+- **WHEN** the user enables the service entry
+- **THEN** the service is set up and the repair is gone
+
+#### Scenario: Service failed
+- **WHEN** the setup of the service entry fails and quirk entries exist
+- **THEN** the repair exists
+
+#### Scenario: Start without repair
+- **WHEN** Home Assistant starts with a service entry that is not yet loaded and sets it up normally
+- **THEN** no repair is created at any moment
+
 #### Scenario: Last quirk entry removed without service
 - **WHEN** the repair exists and the last quirk entry is removed
 - **THEN** the repair is deleted
 
 ### Requirement: The fix creates the service
-Fixing the repair SHALL show a confirmation, then run the config flow of the integration so that the service entry is created, and the repair SHALL disappear by itself once the service entry is loaded. When the entry cannot be created, the fix SHALL abort with a reason and the repair SHALL stay.
+Fixing the repair SHALL show a confirmation, then make the service work: run the config flow of the integration when the entry is missing, enable the entry when it is disabled, reload it when it failed. The repair SHALL disappear by itself once the service entry is loaded. When the entry cannot be created, the fix SHALL abort with a reason and the repair SHALL stay.
 
 #### Scenario: Fix
 - **WHEN** the user confirms the fix
 - **THEN** the service entry is created and loaded, and the repair is gone
+
+#### Scenario: Fix of a disabled service
+- **WHEN** the user confirms the fix and the service entry is disabled
+- **THEN** the entry is enabled and loaded and the repair is gone
 
 #### Scenario: Fix cancelled
 - **WHEN** the user closes the fix without confirming
