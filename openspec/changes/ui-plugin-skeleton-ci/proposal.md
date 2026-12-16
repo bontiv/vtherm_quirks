@@ -10,7 +10,7 @@ This is change 2 of 3. Order: `ui-plugin-backend-api`, then `ui-plugin-skeleton-
 
 - New `ui/` project: TypeScript, Vite, `@vtherm/dashboard-sdk` 0.4.0, vitest with happy-dom and the fake dashboard of the SDK, a lockfile, a build that writes `custom_components/vtherm_quirks/www/`.
 - A module that defines and registers the UI plugin `vtherm_quirks` (identity, translations, no screen yet).
-- Python: serve `www/` under `/vtherm_quirks_static` and declare the plugin with `register_ui_plugin` (`dashboard_version` `>=0.4,<1`, URL versioned by the manifest version), only when `vtherm_dashboard` is loaded and the built module exists, at the setup of the service entry; withdraw the declaration when the service entry is unloaded or removed. It exists even when no quirk is configured. Nothing is registered and nothing is logged above debug level otherwise.
+- Python: serve `www/` under `/vtherm_quirks_static` and declare the plugin with `register_ui_plugin` (`dashboard_version` `>=0.4,<1.0`, URL versioned by the manifest version), only when `vtherm_dashboard` is loaded and the built module exists, at the setup of the service entry; withdraw the declaration when the service entry is unloaded or removed. It exists even when no quirk is configured. Nothing is registered and nothing is logged above debug level otherwise.
 - `manifest.json`: `after_dependencies` gains `http` and `vtherm_dashboard`. `dependencies` is unchanged.
 - `.gitignore`: `custom_components/vtherm_quirks/www/`, `ui/node_modules/`.
 - CI: a job `ui` (install, types, tests, build) and a job `package` (build the archive and check its content).

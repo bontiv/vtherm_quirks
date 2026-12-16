@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -50,10 +51,17 @@ def test_constants_and_manifest() -> None:
     assert const.UI_PLUGIN_ID == "vtherm_quirks"
     assert const.STATIC_URL == "/vtherm_quirks_static"
     assert const.UI_MODULE_NAME == "vtherm-quirks.js"
-    assert const.DASHBOARD_VERSION == ">=0.4,<1"
+    assert const.DASHBOARD_VERSION == ">=0.4,<1.0"
     assert const.WWW_DIR == MANIFEST.parent / "www"
     assert "vtherm_dashboard" not in manifest["dependencies"]
     assert {"versatile_thermostat", "http", "vtherm_dashboard"} <= set(manifest["after_dependencies"])
+
+
+def test_dashboard_version_follows_the_grammar_of_the_dashboard() -> None:
+    """Each comparator gives at least a major and a minor number: the dashboard refuses `<1` and drops the plugin."""
+    comparator = re.compile(r"^(>=|<=|==|>|<)\s*(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?(-[0-9A-Za-z.-]+)?$")
+    for part in const.DASHBOARD_VERSION.split(","):
+        assert comparator.match(part.strip()), part
 
 
 async def test_registered_with_only_the_service_entry(hass: HomeAssistant, www, http) -> None:
@@ -61,7 +69,7 @@ async def test_registered_with_only_the_service_entry(hass: HomeAssistant, www, 
     await add_service_entry(hass, setup=True)
     found = declared(hass)["vtherm_quirks"]
     assert found.js_url == f"/vtherm_quirks_static/vtherm-quirks.js?v={const.MANIFEST_VERSION}"
-    assert found.dashboard_version == ">=0.4,<1"
+    assert found.dashboard_version == ">=0.4,<1.0"
     assert list(found.requires) == ["core"]
     assert list(found.load_after) == ["core_tpi"]
     http.async_register_static_paths.assert_awaited_once()

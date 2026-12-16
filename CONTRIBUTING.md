@@ -150,9 +150,9 @@ npm run build     # writes custom_components/vtherm_quirks/www/
 
 `custom_components/vtherm_quirks/www/` is ignored by git: the CI and the release build it, and the release archive carries it. A checkout that was not built works as before, with no UI plugin (nothing is registered and nothing is logged above debug level).
 
-The integration declares the plugin (identifier `vtherm_quirks`, module `/vtherm_quirks_static/vtherm-quirks.js`, `dashboard_version` `>=0.4,<1`, `requires` `core`, `load_after` `core_tpi`) when the service entry is set up and `vtherm_dashboard` is loaded. If the dashboard is installed after Home Assistant started, reload the integration or restart.
+The integration declares the plugin (identifier `vtherm_quirks`, module `/vtherm_quirks_static/vtherm-quirks.js`, `dashboard_version` `>=0.4,<1.0`, `requires` `core`, `load_after` `core_tpi`) when the service entry is set up and `vtherm_dashboard` is loaded. If the dashboard is installed after Home Assistant started, reload the integration or restart.
 
-To try the module without installing it: run `npm run dev` (port 5173, with the cross-origin header), then in the development page of the dashboard add an entry for `vtherm_quirks` with the URL `http://localhost:5173/src/main.ts`. If `www/` was never built, the entry is declared there, not replaced, so give `dashboard_version` `>=0.4,<1` and `requires` `core`; or build once.
+To try the module without installing it: run `npm run dev` (port 5173, with the cross-origin header), then in the development page of the dashboard add an entry for `vtherm_quirks` with the URL `http://localhost:5173/src/main.ts`. If `www/` was never built, the entry is declared there, not replaced, so give `dashboard_version` `>=0.4,<1.0` and `requires` `core`; or build once.
 
 ## Minimal example
 

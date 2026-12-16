@@ -18,11 +18,11 @@ The UI plugin SHALL have the identifier `vtherm_quirks`, the same in the Python 
 - **THEN** each identifier starts with `vtherm_quirks.`
 
 ### Requirement: Declaration to the dashboard
-When `vtherm_dashboard` is loaded and the built module exists, the integration SHALL serve the folder `www/` and declare the plugin with the URL of the module including a version query (the version of the manifest), `dashboard_version` `>=0.4,<1`, `requires` `core` and `load_after` `core_tpi`.
+When `vtherm_dashboard` is loaded and the built module exists, the integration SHALL serve the folder `www/` and declare the plugin with the URL of the module including a version query (the version of the manifest), `dashboard_version` `>=0.4,<1.0`, `requires` `core` and `load_after` `core_tpi`.
 
 #### Scenario: Dashboard and module present
 - **WHEN** the integration is set up, `vtherm_dashboard` is loaded and `www/vtherm-quirks.js` exists
-- **THEN** the plugin is registered once with the versioned URL and the constraint `>=0.4,<1`
+- **THEN** the plugin is registered once with the versioned URL and the constraint `>=0.4,<1.0`
 
 #### Scenario: New version
 - **WHEN** the integration is updated to another version

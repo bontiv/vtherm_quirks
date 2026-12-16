@@ -37,7 +37,7 @@ SERVICE_TITLE = "Dashboard integration"
 UI_PLUGIN_ID = "vtherm_quirks"
 STATIC_URL = "/vtherm_quirks_static"
 UI_MODULE_NAME = "vtherm-quirks.js"
-DASHBOARD_VERSION = ">=0.4,<1"
+DASHBOARD_VERSION = ">=0.4,<1.0"
 # The built module. It is not committed: the CI and the release build it.
 WWW_DIR = Path(__file__).parent / "www"
 DASHBOARD_DOMAIN = "vtherm_dashboard"

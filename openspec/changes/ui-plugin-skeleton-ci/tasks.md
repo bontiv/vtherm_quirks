@@ -12,7 +12,7 @@ Read `design.md` first. This is change 2 of 3 and needs `vtherm_api` 0.13.1 (cha
 ## 2. Python registration
 
 - [x] 2.1 Add the constants (`UI_PLUGIN_ID`, `STATIC_URL`, `UI_MODULE_NAME`, `DASHBOARD_VERSION`, `WWW_DIR`) to `const.py` and read `MANIFEST_VERSION` once at import. Verify: a test reads the constants and the version of the manifest.
-- [x] 2.2 Add `_async_register_ui_plugin`, called by the service branch of `async_setup_entry`, and the withdrawal in the service branch of `async_unload_entry`. Verify in `tests/test_ui_plugin.py`: registered once with the versioned URL and `>=0.4,<1`; registered with only the service entry; set up twice registers once; unload of the service withdraws it and the next setup registers it again; setup, unload and removal of a quirk entry leave it as it is.
+- [x] 2.2 Add `_async_register_ui_plugin`, called by the service branch of `async_setup_entry`, and the withdrawal in the service branch of `async_unload_entry`. Verify in `tests/test_ui_plugin.py`: registered once with the versioned URL and `>=0.4,<1.0`; registered with only the service entry; set up twice registers once; unload of the service withdraws it and the next setup registers it again; setup, unload and removal of a quirk entry leave it as it is.
 - [x] 2.3 Cover the no-effect cases. Verify: dashboard absent, `www/` absent, and both absent each register nothing and log nothing at warning level or above (`caplog`); the quirks entry still sets up.
 - [x] 2.4 Change `manifest.json` (`after_dependencies`). Verify: a test asserts `dependencies` has no `vtherm_dashboard`; the CI job `hassfest` accepts the manifest.
 
