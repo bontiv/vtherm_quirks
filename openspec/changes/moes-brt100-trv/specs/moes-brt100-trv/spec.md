@@ -1,31 +1,31 @@
 # Spec Delta
 
 ## Purpose
-Keep a MOES BRT-100-TRV radiator valve under the control of VTherm by keeping its preset `manual` and by confirming the setpoint written to it, without ever driving the valve position.
+Keep a MOES BRT-100-TRV radiator valve under the control of VTherm by keeping its preset `manual`, by sending a low setpoint when VTherm is off, and by confirming the setpoint written to it, without ever driving the valve position.
 
 ## ADDED Requirements
 
 ### Requirement: Detection of the valve
-The quirk SHALL be offered for a device whose model or model id is `BRT-100-TRV`, or whose model is `TS0601` with the manufacturer `_TZE200_b6wax7g0`. It SHALL be offered for Zigbee2MQTT devices only.
-
-#### Scenario: Model name
-- **WHEN** a device has the model `BRT-100-TRV`
-- **THEN** the quirk is offered for its climate entity
+The quirk SHALL be offered for a Zigbee2MQTT device whose model or model id is `BRT-100-TRV`, or ends with `(BRT-100-TRV)`. It SHALL NOT be offered on the description `Thermostatic radiator valve` or on the manufacturer alone, and SHALL NOT be offered for a device of another integration.
 
 #### Scenario: Model id of the registry
-- **WHEN** a device has the manufacturer `Moes`, the model `Thermostatic radiator valve` and the model id `BRT-100-TRV`
+- **WHEN** a Zigbee2MQTT device has the manufacturer `Moes`, the model `Thermostatic radiator valve` and the model id `BRT-100-TRV`
 - **THEN** the quirk is offered for its climate entity
 
-#### Scenario: Generic Tuya model with the known manufacturer
-- **WHEN** a device has the model `TS0601` and the manufacturer `_TZE200_b6wax7g0`
+#### Scenario: Older Zigbee2MQTT description
+- **WHEN** a Zigbee2MQTT device has the model `Thermostatic radiator valve (BRT-100-TRV)` and no model id
 - **THEN** the quirk is offered for its climate entity
 
-#### Scenario: Generic Tuya model with another manufacturer
-- **WHEN** a device has the model `TS0601` and a manufacturer that is not `_TZE200_b6wax7g0`
+#### Scenario: Other Moes valve with the same description
+- **WHEN** a Zigbee2MQTT device has the manufacturer `Moes`, the model `Thermostatic radiator valve` and the model id `TV01-ZB` or `TRV801_1`
+- **THEN** the quirk is not offered
+
+#### Scenario: Device of ZHA
+- **WHEN** a ZHA device has the model `TS0601` and the manufacturer `_TZE200_b6wax7g0`
 - **THEN** the quirk is not offered
 
 ### Requirement: Preset manual
-The quirk SHALL keep the preset of the valve at `manual`, while VTherm heats and while VTherm is off, and SHALL set it before the HVAC mode of VTherm is sent. The valve has no HVAC mode `off`, so the quirk SHALL NOT change its mode `heat`.
+The quirk SHALL keep the preset of the valve at `manual` in every mode of VTherm, and SHALL set it before the HVAC mode of VTherm is sent. The valve has no HVAC mode `off`, so the quirk SHALL NOT change its mode `heat`.
 
 #### Scenario: Valve leaves manual
 - **WHEN** VTherm heats and the valve reports another preset
@@ -37,7 +37,7 @@ The quirk SHALL keep the preset of the valve at `manual`, while VTherm heats and
 
 #### Scenario: Wheel turn
 - **WHEN** the user turns the wheel and the valve keeps the preset `manual`
-- **THEN** the quirk sends no preset and does not correct the new setpoint
+- **THEN** the quirk sends no preset
 
 #### Scenario: Preset keeps changing
 - **WHEN** the valve leaves `manual` again after three corrections in a row
@@ -47,11 +47,34 @@ The quirk SHALL keep the preset of the valve at `manual`, while VTherm heats and
 - **WHEN** the valve is unavailable
 - **THEN** the quirk sends nothing
 
+### Requirement: Off setpoint
+When VTherm turns off or goes to sleep, the quirk SHALL send the off setpoint, the option `off_setpoint` (5 °C by default) bounded to the `min_temp` and `max_temp` of the climate entity, before VTherm sends its command. It SHALL keep the mode `heat` and the preset `manual`. It SHALL NOT write the off setpoint at any other time, and SHALL NOT write the setpoint of VTherm when VTherm heats again.
+
+#### Scenario: VTherm turns off
+- **WHEN** VTherm turns off
+- **THEN** the quirk sends the off setpoint, leaves the mode `heat` and the preset `manual`, and confirms the off setpoint
+
+#### Scenario: VTherm goes to sleep
+- **WHEN** VTherm goes to sleep
+- **THEN** the quirk sends the off setpoint as when VTherm turns off
+
+#### Scenario: Off setpoint outside the limits of the climate entity
+- **WHEN** the option `off_setpoint` is under the `min_temp` or above the `max_temp` of the climate entity
+- **THEN** the quirk sends the nearest limit
+
+#### Scenario: VTherm heats again
+- **WHEN** VTherm leaves off and sends the mode `heat`
+- **THEN** the quirk does not write a setpoint and confirms the setpoint VTherm sends again
+
+#### Scenario: Wheel turn while VTherm is off
+- **WHEN** VTherm is off, the off setpoint was confirmed, and the user turns the wheel
+- **THEN** the quirk does not write the off setpoint again
+
 ### Requirement: Setpoint confirmation
-After a setpoint is written to the valve, the quirk SHALL check that the valve reports it, and SHALL send it again when it does not.
+After a setpoint is written to the valve, by VTherm or as the off setpoint, the quirk SHALL check that the valve reports it, and SHALL send it again when it does not, at most three times after the first write. A reported setpoint SHALL match when it differs from the expected one by at most half of the `target_temp_step` of the climate entity.
 
 #### Scenario: Setpoint reported
-- **WHEN** the valve reports the setpoint VTherm wrote
+- **WHEN** the valve reports the setpoint written
 - **THEN** the quirk sends nothing more
 
 #### Scenario: Setpoint reported at the step of the valve
@@ -59,23 +82,20 @@ After a setpoint is written to the valve, the quirk SHALL check that the valve r
 - **THEN** the quirk sees it as reported and sends nothing more
 
 #### Scenario: Setpoint missing
-- **WHEN** the valve does not report the setpoint VTherm wrote within the waiting delay
+- **WHEN** the valve does not report the setpoint written within the waiting delay
 - **THEN** the quirk sends the setpoint again
 
+#### Scenario: Wheel turn with no pending write
+- **WHEN** the valve reports a new setpoint while no write is pending
+- **THEN** the quirk sends nothing
+
 #### Scenario: Setpoint never confirmed
-- **WHEN** the setpoint is still not reported after the maximum number of attempts
-- **THEN** the quirk stops sending and reports it in the repairs until VTherm sends a new setpoint
+- **WHEN** the setpoint is still not reported after three resends
+- **THEN** the quirk stops sending and reports it in the repairs
 
-### Requirement: Low setpoint stands for off
-The quirk SHALL NOT expect an HVAC mode `off` from the valve, which exposes only `heat`, and SHALL NOT block or change a low setpoint sent by VTherm, such as the fallback setpoint (5 °C in the author's setup) sent when VTherm is off.
-
-#### Scenario: Setpoint below the minimum temperature of the valve
-- **WHEN** VTherm sends a setpoint below the minimum temperature of the valve
-- **THEN** the quirk leaves it as it is and confirms it like any other setpoint
-
-#### Scenario: VTherm off with a fallback setpoint
-- **WHEN** VTherm is off and sends a fallback setpoint, with the valve in mode `heat` and preset `manual`
-- **THEN** the quirk leaves the mode and the preset as they are and confirms the fallback setpoint
+#### Scenario: Repair cleared
+- **WHEN** the setpoint was reported in the repairs and the valve then reports the expected setpoint, or a new setpoint is written
+- **THEN** the quirk removes it from the repairs
 
 ### Requirement: No valve position control
 The quirk SHALL act through the setpoint and the preset only, and SHALL NOT write the position or the state of the valve.
