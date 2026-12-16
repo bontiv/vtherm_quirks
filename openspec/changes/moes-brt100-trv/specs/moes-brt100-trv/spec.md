@@ -48,7 +48,7 @@ The quirk SHALL keep the preset of the valve at `manual` in every mode of VTherm
 - **THEN** the quirk sends nothing
 
 ### Requirement: Off setpoint
-When VTherm turns off or goes to sleep, the quirk SHALL send the off setpoint, the option `off_setpoint` (5 °C by default) bounded to the `min_temp` and `max_temp` of the climate entity, before VTherm sends its command. It SHALL keep the mode `heat` and the preset `manual`. It SHALL NOT write the off setpoint at any other time, and SHALL NOT write the setpoint of VTherm when VTherm heats again.
+When VTherm turns off or goes to sleep, the quirk SHALL send the off setpoint, the option `off_setpoint` (5 °C by default) bounded to the `min_temp` and `max_temp` of the climate entity, before VTherm sends its command. It SHALL keep the mode `heat` and the preset `manual`. A start of Home Assistant with VTherm off counts as turning off, and a valve unavailable then gets it once it is available again. It SHALL NOT write it at any other time, nor the setpoint of VTherm.
 
 #### Scenario: VTherm turns off
 - **WHEN** VTherm turns off
@@ -65,6 +65,22 @@ When VTherm turns off or goes to sleep, the quirk SHALL send the off setpoint, t
 #### Scenario: VTherm heats again
 - **WHEN** VTherm leaves off and sends the mode `heat`
 - **THEN** the quirk does not write a setpoint and confirms the setpoint VTherm sends again
+
+#### Scenario: Home Assistant starts with VTherm off
+- **WHEN** Home Assistant starts or the thermostat is reloaded, VTherm is off, and VTherm sends `off`
+- **THEN** the quirk sends the off setpoint once and confirms it
+
+#### Scenario: Valve unavailable when VTherm turns off
+- **WHEN** VTherm turns off while the valve is unavailable, and the valve is available again while VTherm is still off
+- **THEN** the quirk sends the off setpoint once and confirms it
+
+#### Scenario: VTherm heats again before the valve is back
+- **WHEN** VTherm turns off while the valve is unavailable, and heats again before the valve is available
+- **THEN** the quirk does not send the off setpoint
+
+#### Scenario: Preset corrected after the schedule of the valve changed the setpoint
+- **WHEN** the valve leaves `manual`, its schedule changes the setpoint, and the quirk sets `manual` again
+- **THEN** the quirk does not write the setpoint again
 
 #### Scenario: Wheel turn while VTherm is off
 - **WHEN** VTherm is off, the off setpoint was confirmed, and the user turns the wheel

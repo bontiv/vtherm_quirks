@@ -9,7 +9,7 @@
 ## 2. Off setpoint
 
 - [x] 2.1 Add the option `off_setpoint` (number, °C, default 5) to `options_schema`. Verify with the config flow tests and a test of `resolve_options`.
-- [x] 2.2 In `async_before_underlying_hvac_mode`, for `off` and `sleep`, send the off setpoint bounded to `min_temp` and `max_temp` with `climate.set_temperature`, and start its confirmation. Verify: off and sleep send it, a value outside the limits is bounded, the mode and the preset are not changed, no write at startup, no write after a wheel turn while off.
+- [x] 2.2 In `async_before_underlying_hvac_mode`, for `off` and `sleep`, send the off setpoint bounded to `min_temp` and `max_temp` with `climate.set_temperature`, and start its confirmation. Verify: off and sleep send it, a value outside the limits is bounded, the mode and the preset are not changed, written once when HA starts with VTherm off (first hook without previous mode), written once when the valve comes back after an off sent while it was unavailable, no write after a wheel turn while off.
 - [x] 2.3 When the hook announces `heat` after off, write nothing and confirm `last_sent_temperature`. Verify with a test where the valve still reports the off setpoint at the check (resend) and one where VTherm resent its setpoint (no resend).
 
 ## 3. Setpoint confirmation

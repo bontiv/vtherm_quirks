@@ -22,6 +22,7 @@ The MOES BRT-100-TRV (Tuya TS0601, manufacturer `_TZE200_b6wax7g0`) exposes only
 - No data freshness check (`last_seen`), no window contacts, no start-up acknowledgement, no global heating mode, no send queue. These belong to the supervision of the author's installation.
 - No claim that the valve closes mechanically: only the setpoint reported by Home Assistant can be checked.
 - No ZHA support.
+- No rewrite of the setpoint after a correction of the preset, even when the internal schedule of the valve changed it (unlike `restore_setpoint` of `tuya_tv02`). The schedule of the valve is a preference of the user.
 
 ## Capabilities
 
