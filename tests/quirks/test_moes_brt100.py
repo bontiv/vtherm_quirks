@@ -335,14 +335,72 @@ async def test_off_setpoint_is_sent_once_while_off(hass: HomeAssistant) -> None:
     assert sim.kinds("temperature") == [5.0, 5.0]
 
 
-async def test_no_off_setpoint_at_startup(hass: HomeAssistant) -> None:
+async def test_off_setpoint_is_written_once_at_startup(hass: HomeAssistant) -> None:
+    """HA starts with VTherm off: VTherm sends off, the first hook has no previous mode."""
     quirk, sim, _, _ = make_quirk(hass, mode="off")
     sim.set("manual", temperature=19.0)
     set_vtherm(hass, last_sent=19.0, mode="off")
     await quirk.async_start()
     await flush()
     await advance(hass, DELAY)
+    assert sim.calls == []  # nothing before the hook
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", None, None)
+    await flush()
+    assert sim.kinds("temperature") == [5.0]
+    # The valve reports it: confirmed, nothing more. VTherm off again: still once.
+    sim.set("manual", temperature=5.0)
+    await flush()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    await advance(hass, DELAY)
+    assert sim.kinds("temperature") == [5.0]
+
+
+async def test_off_setpoint_written_when_the_valve_comes_back(hass: HomeAssistant) -> None:
+    quirk, sim, _, _ = make_quirk(hass, mode="off")
+    hass.states.async_set(CLIMATE, "unavailable", {})
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    await flush()
+    await advance(hass, DELAY)
     assert sim.calls == []
+    # The valve is back, VTherm still off: written once.
+    sim.set("manual", temperature=19.0)
+    await flush()
+    assert sim.kinds("temperature") == [5.0]
+    # More states of the valve and more off hooks: no other write, until the check.
+    sim.set("manual", temperature=19.0, battery=80)
+    await flush()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "off", None)
+    assert sim.kinds("temperature") == [5.0]
+    sim.set("manual", temperature=5.0)
+    await flush()
+    await advance(hass, DELAY)
+    assert sim.kinds("temperature") == [5.0]
+
+
+async def test_off_then_heat_before_the_valve_comes_back(hass: HomeAssistant) -> None:
+    quirk, sim, _, _ = make_quirk(hass)
+    hass.states.async_set(CLIMATE, "unavailable", {})
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    sim.set("manual", temperature=19.0)
+    await flush()
+    assert sim.kinds("temperature") == []
+
+
+async def test_off_setpoint_never_confirmed_after_the_valve_comes_back(hass: HomeAssistant) -> None:
+    quirk, sim, _, _ = make_quirk(hass)
+    hass.states.async_set(CLIMATE, "unavailable", {})
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "off", "heat", None)
+    sim.set("manual", temperature=19.0)
+    await flush()
+    for _ in range(MAX_SETPOINT_RESENDS + 3):
+        await advance(hass, DELAY)
+    # One write and the resends, no more.
+    assert sim.kinds("temperature") == [5.0] * (1 + MAX_SETPOINT_RESENDS)
+    assert "setpoint_not_confirmed" in [issue.key for issue in quirk.check_configuration()]
 
 
 async def test_off_setpoint_is_confirmed_and_resent(hass: HomeAssistant) -> None:

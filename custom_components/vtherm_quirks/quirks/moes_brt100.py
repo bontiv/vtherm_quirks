@@ -74,7 +74,7 @@ DEFAULT_TOLERANCE = 0.25
 ISSUE_SETPOINT_NOT_CONFIRMED = "setpoint_not_confirmed"
 
 
-class MoesBrt100Quirk(TuyaPresetQuirk):
+class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-attributes
     """Keeps the BRT-100-TRV in manual, sends an off setpoint, confirms the setpoints."""
 
     quirk_id: ClassVar[str] = "moes_brt100"
@@ -126,6 +126,8 @@ class MoesBrt100Quirk(TuyaPresetQuirk):
         super().__init__(*args)
         # Mode of the last hook, to see a new mode.
         self._previous_mode: str | None = None
+        # VTherm went off while the valve was unavailable: the off setpoint waits.
+        self._off_unsent = False
         # Setpoint last sent by VTherm that was seen in its state.
         self._last_sent_seen: float | None = None
         # Check of a pending write: the task, the value it expects (None: the
@@ -296,24 +298,46 @@ class MoesBrt100Quirk(TuyaPresetQuirk):
         mode = str(hvac_mode)
         previous, self._previous_mode = self._previous_mode, mode
         if mode in OFF_MODES:
-            if previous in OFF_MODES:
+            # The first hook (previous is None) is also the start of HA or a reload
+            # with VTherm off: the off setpoint is written then too.
+            if previous in OFF_MODES and not self._off_unsent:
                 return
             if not self.underlying_available:
-                self.log.debug("valve unavailable, off setpoint not sent")
+                # Written when the valve is back (on_underlying_state).
+                self.log.debug("valve unavailable, off setpoint kept for its return")
+                self._off_unsent = True
                 return
-            value = self._bounded(float(self.options.get(OPT_OFF_SETPOINT, DEFAULT_OFF_SETPOINT)))
+            self._off_unsent = False
+            value = self._off_value()
             self.log.info("VTherm %s, off setpoint %s sent", mode, value)
             self._start_pending(value)
             # Written inside the hook: VTherm sends its command when it returns.
             await self._write_setpoint(value, blocking=True)
-        elif mode != previous:
-            # VTherm sends its setpoint again after it heats: confirm that one.
-            self._start_pending(None)
+        else:
+            self._off_unsent = False
+            if mode != previous:
+                # VTherm sends its setpoint again after it heats: confirm that one.
+                self._start_pending(None)
+
+    def _off_value(self) -> float:
+        return self._bounded(float(self.options.get(OPT_OFF_SETPOINT, DEFAULT_OFF_SETPOINT)))
+
+    async def _send_unsent_off(self) -> None:
+        """The valve is back and VTherm is still off: write the off setpoint, once."""
+        value = self._off_value()
+        self.log.info("valve back, off setpoint %s sent", value)
+        self._start_pending(value)
+        await self._write_setpoint(value, blocking=False)
 
     @callback
     def on_underlying_state(self, old_state: State | None, new_state: State) -> None:
         """Correct the preset, and end the check or the repair when the setpoint is reported."""
         super().on_underlying_state(old_state, new_state)
+        if self._off_unsent and self.underlying_available:
+            # Cleared before the write: its own state change does not write again.
+            self._off_unsent = False
+            self.spawn(self._send_unsent_off(), "off setpoint after return")
+            return
         if self._unconfirmed is not None:
             expected = self._unconfirmed_expected
             if expected is not None and self._reported(expected, new_state):
