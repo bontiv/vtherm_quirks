@@ -6,6 +6,7 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ### Added
 - A section `Quirks` in the configuration of a thermostat in `vtherm_dashboard` 0.4.0 or later: list, add, edit and delete the quirks of the underlyings, with the state and the alerts of each quirk. The form is drawn from the options of the quirk. See `docs/quirks/dashboard.md`.
+- Moes BRT-100-TRV (Zigbee2MQTT), see issue #14. The quirk keeps the preset `manual`, sends a low setpoint (option `off_setpoint`, 5 °C by default) when Versatile Thermostat turns off or goes to sleep, since the valve has no `off`, and sends again a setpoint that the valve does not report within 30 seconds (3 times at most, then a repair issue). It never writes the position or the state of the valve.
 
 ### Changed
 - The first configuration flow creates the `Dashboard integration` service, and the next ones create the quirk entries. An installation that already has quirk entries gets a repair that creates the service.
