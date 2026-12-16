@@ -36,9 +36,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # The check "brands" asks for the integration to be in the repository home-assistant/brands, which does not accept
-          # custom integrations.
-          ignore: brands
           # The comment on a pull request needs a right to write that this workflow does not have.
           comment: "false"
 
