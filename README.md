@@ -38,12 +38,14 @@ This integration registers one feature manager per VTherm. The manager forwards 
 | `sonoff_trvzb` | Sonoff TRVZB (Gen1) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trvzb.md](docs/quirks/sonoff_trvzb.md) |
 | `tuya_tv02` | Tuya TV02-Zigbee, Moes TV01-ZB | Zigbee2MQTT, ZHA | [docs/quirks/tuya_tv02.md](docs/quirks/tuya_tv02.md) |
 
+With vtherm_dashboard 0.4.0 or later, the quirks can also be configured in the section **Quirks** of the thermostat: see [docs/quirks/dashboard.md](docs/quirks/dashboard.md).
+
 The `sonoff_trv_zbt` quirk replaces the [Sonoff TRV-ZBT valve kick blueprint](https://gist.github.com/bontiv/af2d59adb15bf3d522282edd662a75e4). Other quirks are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requirements
 
-- Home Assistant 2025.1 or later.
-- A Versatile Thermostat release that calls the underlying hooks, which means a release depending on `vtherm_api` 0.10.0 or later. Home Assistant installs `vtherm_api` for this integration.
+- Home Assistant 2026.9 or later.
+- A Versatile Thermostat release that calls the underlying hooks, which means a release depending on `vtherm_api` 0.13.1 or later. Home Assistant installs `vtherm_api` for this integration.
 
 If the installed `vtherm_api` does not provide the hooks, the integration does not load and a repair issue tells you to update.
 
@@ -59,7 +61,7 @@ Manually: copy `custom_components/vtherm_quirks` into the `custom_components` fo
 
 ## Configuration
 
-Go to **Settings, Devices & services, Add integration, Versatile Thermostat Quirks**. There is one entry per VTherm.
+Go to **Settings, Devices & services, Add integration, Versatile Thermostat Quirks**. The first time, the integration only creates the **Dashboard integration** service: add the integration again to configure the quirks of a thermostat. There is one entry per VTherm.
 
 1. Choose the VTherm. Only thermostats that can use a quirk are listed, for example an `over_climate` with direct valve control for the TRV-ZBT.
 2. For each underlying entity of the VTherm, the integration looks up its device and proposes the quirk that matches it. You can also choose **None**, or another quirk compatible with the thermostat.

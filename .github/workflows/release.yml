@@ -17,6 +17,7 @@ permissions:
 
 env:
   PYTHON_VERSION: "3.14"
+  NODE_VERSION: "24"
 
 jobs:
   validate:
@@ -60,8 +61,23 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Build the UI module
+        working-directory: ui
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
       - name: Build the archive of HACS
         run: bash scripts/package_release.sh
+      - name: Check the content of the archive
+        run: python scripts/check_release_archive.py dist/vtherm_quirks.zip
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: release-archive

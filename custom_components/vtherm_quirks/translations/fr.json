@@ -69,12 +69,18 @@
           "slam_delay": "Temps pendant lequel la vanne reste à la pré-ouverture avant d'être fermée.",
           "min_setpoint": "Température la plus basse que VTherm envoie à la zone. En dessous d'environ 5,5 °C, une zone Evohome s'éteint d'elle-même. Arrondie au multiple du pas de régulation supérieur."
         }
+      },
+      "service": {
+        "title": "Intégration du dashboard",
+        "description": "Cela crée le service d'intégration du dashboard. Il permet de configurer les quirks depuis le dashboard de Versatile Thermostat. Ajoutez de nouveau l'intégration pour ajouter les quirks d'un thermostat."
       }
     },
     "abort": {
       "already_configured": "Une entrée de quirks existe déjà pour ce thermostat. Utilisez ses options pour la modifier.",
       "no_vtherm": "Aucun Versatile Thermostat sans quirks n'est compatible avec un quirk disponible. Un quirk demande par exemple un thermostat over_climate avec contrôle direct de la vanne.",
-      "no_quirk_selected": "Aucun quirk n'a été choisi. Supprimez l'entrée si vous n'en avez plus besoin."
+      "no_quirk_selected": "Aucun quirk n'a été choisi. Supprimez l'entrée si vous n'en avez plus besoin.",
+      "service_missing": "Le service d'intégration du dashboard n'existe pas. Créez-le d'abord.",
+      "invalid_import": "Les données à importer ne sont pas valides."
     }
   },
   "options": {
@@ -143,7 +149,10 @@
     },
     "abort": {
       "no_quirk_selected": "Aucun quirk n'a été choisi. Supprimez l'entrée si vous n'en avez plus besoin.",
-      "vtherm_not_found": "Le Versatile Thermostat de cette entrée est introuvable."
+      "vtherm_not_found": "Le Versatile Thermostat de cette entrée est introuvable.",
+      "service_no_options": "Cette entrée n'a pas d'option. Les quirks se modifient dans le dashboard, ou dans l'entrée de chaque thermostat.",
+      "entry_removed": "L'entrée a été supprimée pendant votre modification. Rien n'a été enregistré.",
+      "invalid_import": "Les données à importer ne sont pas valides."
     }
   },
   "selector": {
@@ -168,7 +177,7 @@
   "issues": {
     "hooks_unavailable": {
       "title": "Versatile Thermostat Quirks ne peut pas démarrer",
-      "description": "Le vtherm_api installé ne fournit pas les hooks des sous-jacents. Mettez à jour Versatile Thermostat (vtherm_api 0.10.0 ou plus est requis), puis redémarrez Home Assistant."
+      "description": "Le vtherm_api installé ne fournit pas les hooks des sous-jacents. Mettez à jour Versatile Thermostat (vtherm_api 0.13.1 ou plus est requis), puis redémarrez Home Assistant."
     },
     "unknown_quirk": {
       "title": "Quirk inconnu",
@@ -233,6 +242,20 @@
     "closing_entity_not_supported": {
       "title": "Entité de degré de fermeture non prise en charge",
       "description": "{name} : {entity} est configurée comme entité de degré de fermeture, mais {underlying} n'en a pas (quirk {quirk}). Retirez-la du thermostat."
+    },
+    "dashboard_service_missing": {
+      "title": "Service d'intégration du dashboard manquant",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Service d'intégration du dashboard",
+            "description": "Le service d'intégration du dashboard de Versatile Thermostat Quirks est absent, désactivé ou en échec. Vos quirks continuent de fonctionner, mais ils ne peuvent pas être configurés dans vtherm_dashboard tant que le service ne fonctionne pas. Corriger le crée, l'active ou le recharge."
+          }
+        },
+        "abort": {
+          "service_not_created": "Le service n'a pas pu être mis en marche. Consultez les journaux, puis ajoutez de nouveau l'intégration."
+        }
+      }
     }
   }
 }

@@ -35,12 +35,14 @@ Diese Integration registriert einen Feature-Manager pro VTherm. Der Manager leit
 | `sonoff_trvzb` | Sonoff TRVZB (Gen1) | Zigbee2MQTT, ZHA | [docs/quirks/sonoff_trvzb.md](docs/quirks/sonoff_trvzb.md) |
 | `tuya_tv02` | Tuya TV02-Zigbee, Moes TV01-ZB | Zigbee2MQTT, ZHA | [docs/quirks/tuya_tv02.md](docs/quirks/tuya_tv02.md) |
 
+Mit vtherm_dashboard 0.4.0 oder neuer lassen sich die Quirks auch im Abschnitt **Quirks** des Thermostats konfigurieren: siehe [docs/quirks/dashboard.md](docs/quirks/dashboard.md).
+
 Der Quirk `sonoff_trv_zbt` ersetzt den Blueprint [Sonoff TRV-ZBT valve kick](https://gist.github.com/bontiv/af2d59adb15bf3d522282edd662a75e4). Weitere Quirks sind willkommen, siehe [CONTRIBUTING.md](CONTRIBUTING.md) (auf Englisch). Die Seiten der Quirks sind auf Englisch.
 
 ## Voraussetzungen
 
-- Home Assistant 2025.1 oder neuer.
-- Eine Version von Versatile Thermostat, die die Hooks der zugrunde liegenden Entitäten aufruft, also eine Version, die von `vtherm_api` 0.10.0 oder neuer abhängt. Home Assistant installiert `vtherm_api` für diese Integration.
+- Home Assistant 2026.9 oder neuer.
+- Eine Version von Versatile Thermostat, die die Hooks der zugrunde liegenden Entitäten aufruft, also eine Version, die von `vtherm_api` 0.13.1 oder neuer abhängt. Home Assistant installiert `vtherm_api` für diese Integration.
 
 Wenn das installierte `vtherm_api` die Hooks nicht bereitstellt, wird die Integration nicht geladen, und ein Eintrag unter Reparaturen fordert zur Aktualisierung auf.
 
@@ -56,7 +58,7 @@ Manuell: Kopiere `custom_components/vtherm_quirks` in den Ordner `custom_compone
 
 ## Konfiguration
 
-Gehe zu **Einstellungen, Geräte & Dienste, Integration hinzufügen, Versatile Thermostat Quirks**. Es gibt einen Eintrag pro VTherm.
+Gehe zu **Einstellungen, Geräte & Dienste, Integration hinzufügen, Versatile Thermostat Quirks**. Beim ersten Mal erstellt die Integration nur den Dienst **Dashboard-Integration**: Füge die Integration erneut hinzu, um die Quirks eines Thermostats zu konfigurieren. Es gibt einen Eintrag pro VTherm.
 
 1. Wähle das VTherm. Es werden nur Thermostate angezeigt, die einen Quirk verwenden können, zum Beispiel ein `over_climate` mit direkter Ventilsteuerung für das TRV-ZBT.
 2. Für jede zugrunde liegende Entität des VTherm sucht die Integration das Gerät und schlägt den passenden Quirk vor. Du kannst auch **Keiner** wählen oder einen anderen Quirk, der mit dem Thermostat kompatibel ist.

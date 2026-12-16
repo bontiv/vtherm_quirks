@@ -69,12 +69,18 @@
           "slam_delay": "Time the valve stays at the pre-opening before it is closed.",
           "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step."
         }
+      },
+      "service": {
+        "title": "Dashboard integration",
+        "description": "This creates the Dashboard integration service. It lets you configure the quirks from the Versatile Thermostat dashboard. Add the integration again to add the quirks of a thermostat."
       }
     },
     "abort": {
       "already_configured": "A quirks entry already exists for this thermostat. Use its options to change it.",
       "no_vtherm": "No Versatile Thermostat without quirks is compatible with an available quirk. A quirk needs for example an over_climate thermostat with direct valve control.",
-      "no_quirk_selected": "No quirk was selected. Delete the entry if you do not need it anymore."
+      "no_quirk_selected": "No quirk was selected. Delete the entry if you do not need it anymore.",
+      "service_missing": "The Dashboard integration service does not exist. Create it first.",
+      "invalid_import": "The data to import is not valid."
     }
   },
   "options": {
@@ -143,7 +149,10 @@
     },
     "abort": {
       "no_quirk_selected": "No quirk was selected. Delete the entry if you do not need it anymore.",
-      "vtherm_not_found": "The Versatile Thermostat of this entry was not found."
+      "vtherm_not_found": "The Versatile Thermostat of this entry was not found.",
+      "service_no_options": "This entry has no option. The quirks are edited in the dashboard, or in the entry of each thermostat.",
+      "entry_removed": "The entry was removed while you were editing it. Nothing was saved.",
+      "invalid_import": "The data to import is not valid."
     }
   },
   "selector": {
@@ -168,7 +177,7 @@
   "issues": {
     "hooks_unavailable": {
       "title": "Versatile Thermostat Quirks cannot start",
-      "description": "The installed vtherm_api does not provide the underlying hooks. Update Versatile Thermostat (vtherm_api 0.10.0 or later is required), then restart Home Assistant."
+      "description": "The installed vtherm_api does not provide the underlying hooks. Update Versatile Thermostat (vtherm_api 0.13.1 or later is required), then restart Home Assistant."
     },
     "unknown_quirk": {
       "title": "Unknown quirk",
@@ -233,6 +242,20 @@
     "closing_entity_not_supported": {
       "title": "Closing degree entity not supported",
       "description": "{name}: {entity} is configured as closing degree entity, but {underlying} has none (quirk {quirk}). Remove it from the thermostat."
+    },
+    "dashboard_service_missing": {
+      "title": "Dashboard integration service missing",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Dashboard integration service",
+            "description": "The Dashboard integration service of Versatile Thermostat Quirks is missing, disabled or failed. Your quirks keep working, but they cannot be configured in vtherm_dashboard until the service works. Fix creates, enables or reloads it."
+          }
+        },
+        "abort": {
+          "service_not_created": "The service could not be made to work. Check the logs, then add the integration again."
+        }
+      }
     }
   }
 }

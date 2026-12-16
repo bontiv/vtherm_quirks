@@ -27,6 +27,7 @@ from custom_components.vtherm_quirks.quirks.moes_trv601 import (
 from custom_components.vtherm_quirks.quirks.sonoff_trv_zbt import SonoffTrvZbtQuirk
 
 from ..common import (
+    add_service_entry,
     CLIMATE,
     VTHERM_ENTRY_ID,
     FakeRuntime,
@@ -562,6 +563,7 @@ async def test_config_flow_without_entity_step(hass: HomeAssistant) -> None:
     climate = add_device(hass, "z2m")["climate"]
     er.async_get(hass).async_update_entity(climate, device_id=device.id)
     add_vtherm_entry(hass, underlying_entity_ids=[climate])
+    await add_service_entry(hass)
 
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}

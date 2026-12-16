@@ -174,6 +174,21 @@ def add_vtherm_entry(
     return entry
 
 
+async def add_service_entry(hass: HomeAssistant, *, setup: bool = False) -> MockConfigEntry:
+    """Add the service entry "Dashboard integration", and set it up when asked."""
+    entry = MockConfigEntry(
+        domain="vtherm_quirks",
+        title="Dashboard integration",
+        unique_id="vtherm_quirks",
+        data={"service": True},
+    )
+    entry.add_to_hass(hass)
+    if setup:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return entry
+
+
 def add_device(
     hass: HomeAssistant,
     kind: str,

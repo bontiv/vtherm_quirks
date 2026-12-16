@@ -1,0 +1,27 @@
+{
+  "name": "vtherm-quirks-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "UI plugin of Versatile Thermostat Quirks for the Versatile Thermostat dashboard",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vtherm/dashboard-sdk": "^0.4.0",
+    "lit": "^3.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

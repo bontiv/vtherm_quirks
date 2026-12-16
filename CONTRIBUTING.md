@@ -36,7 +36,7 @@ The plugin never imports the private modules of the VTherm core. The VTherm conf
 
 ## The hooks
 
-They come from `vtherm_api` (0.10.0 or later). The three hooks are notifications: none of them modifies or cancels the command of the core.
+They come from `vtherm_api` (0.13.1 or later). The three hooks are notifications: none of them modifies or cancels the command of the core.
 
 ```python
 async def async_before_underlying_hvac_mode(
@@ -117,6 +117,43 @@ def clamp_temperature(value, minimum, maximum, digits=1) -> float: ...  # range 
 
 `quirk_id`, `underlying_types` and `vtherm_scopes` decide when the quirk is offered: the VTherm must have an underlying of one of the types and one of the scopes. `over_climate_valve` is an `over_climate` with the direct valve control (`auto_regulation_valve`).
 
+## The service entry and the websocket commands
+
+The first configuration flow creates one singleton entry, **Dashboard integration** (unique id `vtherm_quirks`, data `{"service": true}`). It holds no quirk. The next flows create the quirk entries, one per thermostat, as before. An installation that has quirk entries and no usable service (missing, disabled or failed) gets the repair `dashboard_service_missing`, whose fix creates, enables or reloads the service. The service entry cannot be removed from the dashboard.
+
+While the service entry is loaded, administrators can use these websocket commands (`quirk_config.py` holds the shared validation and writes, `websocket.py` the commands, `descriptors.py` the option descriptors). Every handler answers the error `service_unavailable` while the service is not loaded. Unknown fields are refused. `language` must be a language tag.
+
+| Command | Fields | Answer |
+| --- | --- | --- |
+| `vtherm_quirks/list` | none | the quirk entries: `vtherm_id`, `name`, `entry_id`, `count` |
+| `vtherm_quirks/thermostat` | `vtherm_id` | name, type, `eligible`, `entry_id` or null, `revision`, the quirk of each underlying |
+| `vtherm_quirks/candidates` | `vtherm_id` | per underlying, the compatible quirks, the detected one and the entities found |
+| `vtherm_quirks/describe` | `quirk` or `vtherm_id`, `language` | descriptors of the entity roles and options, with translated labels |
+| `vtherm_quirks/create` | `vtherm_id`, `underlying`, `quirk`, `entities`, `options`, `revision` (optional) | the new thermostat state, `saved`, `changed`, `reload_scheduled` |
+| `vtherm_quirks/update` | `vtherm_id`, `underlying`, `revision`, `entities`, `options` | same |
+| `vtherm_quirks/delete` | `vtherm_id`, `underlying`, `revision` | same; the last quirk removes the entry of the thermostat |
+| `vtherm_quirks/status` | `vtherm_id`, `language` | the state of each quirk and the current alerts |
+
+A refused value is a result with `saved` false and an `errors` map (an option key or `entities.<role>` to a code). Other failures are errors: `unauthorized`, `service_unavailable`, `thermostat_not_found`, `not_eligible`, `quirk_not_compatible`, `underlying_not_found`, `already_configured`, `quirk_not_configured`, `stale_revision`, `entry_removed`. The `revision` is a hash of the resolved configuration; a write that leaves it unchanged reloads nothing.
+
+## UI module
+
+`ui/` holds the UI plugin that vtherm_dashboard loads: TypeScript, Vite, `@vtherm/dashboard-sdk` (0.4 series) and vitest with the fake dashboard of the SDK. A change that only touches Python needs neither Node nor npm.
+
+```bash
+cd ui
+npm ci            # with the committed lockfile
+npm run typecheck
+npm test
+npm run build     # writes custom_components/vtherm_quirks/www/
+```
+
+`custom_components/vtherm_quirks/www/` is ignored by git: the CI and the release build it, and the release archive carries it. A checkout that was not built works as before, with no UI plugin (nothing is registered and nothing is logged above debug level).
+
+The integration declares the plugin (identifier `vtherm_quirks`, module `/vtherm_quirks_static/vtherm-quirks.js`, `dashboard_version` `>=0.4,<1.0`, `requires` `core`, `load_after` `core_tpi`) when the service entry is set up and `vtherm_dashboard` is loaded. If the dashboard is installed after Home Assistant started, reload the integration or restart.
+
+To try the module without installing it: run `npm run dev` (port 5173, with the cross-origin header), then in the development page of the dashboard add an entry for `vtherm_quirks` with the URL `http://localhost:5173/src/main.ts`. If `www/` was never built, the entry is declared there, not replaced, so give `dashboard_version` `>=0.4,<1.0` and `requires` `core`; or build once.
+
 ## Minimal example
 
 A quirk that only follows the power requested from a switch and logs it:
@@ -194,14 +231,16 @@ The repository is the source of the version: a release commit sets it, and the t
 
 - **Tag**: `v<major>.<minor>.<patch>` with an optional pre-release suffix (`v0.3.0`, `v0.3.0-beta2`, `v1.0.0-rc.1`), no build metadata, no PEP 440 form such as `v0.4.0.alpha1`. A tag with a suffix gives a pre-release. A stable tag must be on the history of `main`.
 - **Release commit** `chore: release <version>`: sets the `version` of `custom_components/vtherm_quirks/manifest.json` and turns the content of `## [Unreleased]` of `CHANGELOG.md` into a `## [<version>]` section. It is pushed to a branch `release/<version>`, where the CI runs, then `main` is fast-forwarded to it and the same commit is tagged.
-- **What `.github/workflows/release.yml` does**: `validate` checks the tag format, that the tag equals the manifest version, that a stable tag is on `main`, and that the changelog has a non-empty section for the version; `ci` runs `ci.yml` (`hacs`, `hassfest`, `python`); `package` builds `vtherm_quirks.zip` with `scripts/package_release.sh`; `publish` creates the GitHub Release, published and not a draft, with the changelog section followed by the notes that GitHub generates. A rerun on an existing Release only replaces the archive. The workflow never changes a file, a branch or a tag.
+- **What `.github/workflows/release.yml` does**: `validate` checks the tag format, that the tag equals the manifest version, that a stable tag is on `main`, and that the changelog has a non-empty section for the version; `ci` runs `ci.yml` (`hacs`, `hassfest`, `python`, `ui`, `package`); `package` builds the UI module (Node, `npm ci`, `npm run build`), then `vtherm_quirks.zip` with `scripts/package_release.sh`, then checks it with `scripts/check_release_archive.py`; `publish` creates the GitHub Release, published and not a draft, with the changelog section followed by the notes that GitHub generates. A rerun on an existing Release only replaces the archive. The workflow never changes a file, a branch or a tag.
 
 Check locally before tagging:
 
 ```bash
 RELEASE_TAG=v<version> python scripts/validate_release_tag.py
 RELEASE_TAG=v<version> python scripts/extract_changelog_notes.py
+(cd ui && npm ci && npm run build)
 bash scripts/package_release.sh
+python scripts/check_release_archive.py dist/vtherm_quirks.zip
 ```
 
 A tag that failed is never moved or deleted: release the next version instead.

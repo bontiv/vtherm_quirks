@@ -11,21 +11,39 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    CONF_SERVICE,
     CONF_TARGET_VTHERM_UNIQUE_ID,
+    DASHBOARD_DOMAIN,
+    DASHBOARD_VERSION,
     DATA_FACTORY,
     DATA_QUIRKS,
+    DATA_STATIC,
+    DATA_UI_PLUGIN,
     DOMAIN,
     FACTORY_NAME,
+    MANIFEST_VERSION,
+    STATIC_URL,
+    UI_MODULE_NAME,
+    UI_PLUGIN_ID,
     VTHERM_DOMAIN,
+    WWW_DIR,
 )
+from .manager import find_vtherm_entity
+from .quirk_config import quirk_entries
+from .repairs import async_sync_service_issue
+from .websocket import async_register_commands
 
 _LOGGER = logging.getLogger(__name__)
 
-# Names the core needs from vtherm_api to call the hooks (vtherm_api >= 0.10.0).
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# Names the core needs from vtherm_api to call the hooks (vtherm_api >= 0.13.1).
 _REQUIRED_API_NAMES = (
     "InterfaceUnderlyingHvacModeHook",
     "InterfaceValveCommandHook",
@@ -51,17 +69,6 @@ def hooks_available() -> bool:
     except ImportError:
         return False
     return all(hasattr(vtherm_api, name) for name in _REQUIRED_API_NAMES)
-
-
-def _find_vtherm_entity(hass: HomeAssistant, unique_id: str):
-    """Return the climate entity of a VTherm, or None when it is not built yet."""
-    component = hass.data.get("climate")
-    if component is None:
-        return None
-    for entity in list(component.entities):
-        if getattr(entity, "unique_id", None) == unique_id:
-            return entity
-    return None
 
 
 async def _async_reload_vtherm(hass: HomeAssistant, unique_id: str) -> None:
@@ -93,7 +100,7 @@ async def _async_wait_vtherm_started(hass: HomeAssistant, unique_id: str):
     deadline = loop.time() + _STARTUP_WAIT_TIMEOUT_SEC
     _LOGGER.debug("VTherm %s: waiting for its startup to complete", unique_id)
     while True:
-        entity = _find_vtherm_entity(hass, unique_id)
+        entity = find_vtherm_entity(hass, unique_id)
         if entity is None:
             _LOGGER.debug(
                 "VTherm %s: climate entity not found while waiting for startup",
@@ -154,8 +161,90 @@ def _schedule_vtherm_reload(hass: HomeAssistant, unique_id: str, *, only_if_miss
     hass.async_create_task(_reload(), f"vtherm_quirks reload {unique_id}")
 
 
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Ask for the service entry when an installation has quirk entries and no service."""
+    async_sync_service_issue(hass)
+    return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The service entry may have been removed, or the last quirk entry."""
+    async_sync_service_issue(hass)
+
+
+async def _async_register_ui_plugin(hass: HomeAssistant) -> None:
+    """Serve the built module and declare the UI plugin, when the dashboard and the module exist.
+
+    Nothing is registered, and nothing is logged above debug level, without
+    vtherm_dashboard or without the built module (a checkout that was not built).
+    """
+    if DASHBOARD_DOMAIN not in hass.config.components:
+        _LOGGER.debug("vtherm_dashboard is not loaded: no UI plugin")
+        return
+    module = WWW_DIR / UI_MODULE_NAME
+    if not await hass.async_add_executor_job(module.is_file):
+        _LOGGER.debug("UI module %s not built: no UI plugin", module)
+        return
+    http = getattr(hass, "http", None)
+    if http is None:
+        _LOGGER.debug("The http component is not loaded: no UI plugin")
+        return
+
+    from homeassistant.components.http import StaticPathConfig  # noqa: PLC0415
+    from vtherm_api import VThermAPI  # noqa: PLC0415
+
+    api = VThermAPI.get_vtherm_api(hass)
+    if api is None:
+        _LOGGER.debug("VThermAPI not found: no UI plugin")
+        return
+    data = hass.data.setdefault(DOMAIN, {})
+    if not data.get(DATA_STATIC):
+        # The URL carries the version, so the files are not cached. Home Assistant cannot unregister a static path.
+        await http.async_register_static_paths([StaticPathConfig(STATIC_URL, str(WWW_DIR), cache_headers=False)])
+        data[DATA_STATIC] = True
+    if data.get(DATA_UI_PLUGIN):
+        api.unregister_ui_plugin(UI_PLUGIN_ID)
+    api.register_ui_plugin(
+        UI_PLUGIN_ID,
+        f"{STATIC_URL}/{UI_MODULE_NAME}?v={MANIFEST_VERSION}",
+        DASHBOARD_VERSION,
+        requires=["core"],
+        load_after=["core_tpi"],
+    )
+    data[DATA_UI_PLUGIN] = True
+    _LOGGER.debug("UI plugin %s declared", UI_PLUGIN_ID)
+
+
+def _async_withdraw_ui_plugin(hass: HomeAssistant) -> None:
+    """Withdraw the declaration of the UI plugin (the service entry is unloaded)."""
+    data = hass.data.get(DOMAIN, {})
+    if not data.pop(DATA_UI_PLUGIN, False):
+        return
+    from vtherm_api import VThermAPI  # noqa: PLC0415
+
+    api = VThermAPI.get_vtherm_api(hass)
+    if api is not None:
+        api.unregister_ui_plugin(UI_PLUGIN_ID)
+    _LOGGER.debug("UI plugin %s withdrawn", UI_PLUGIN_ID)
+
+
+async def _async_setup_service(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The service entry: the websocket commands and the UI plugin exist while it is loaded."""
+    async_register_commands(hass)
+    await _async_register_ui_plugin(hass)
+    entry.async_on_unload(entry.add_update_listener(_async_service_updated))
+    async_sync_service_issue(hass)
+
+
+async def _async_service_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    async_sync_service_issue(hass)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Register the factory and make the targeted VTherm pick up its manager."""
+    if entry.data.get(CONF_SERVICE):
+        await _async_setup_service(hass, entry)
+        return True
     _LOGGER.debug(
         "Setting up entry '%s' (%s), target VTherm %s",
         entry.title,
@@ -173,7 +262,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             severity=ir.IssueSeverity.ERROR,
             translation_key="hooks_unavailable",
         )
-        _LOGGER.error("vtherm_api does not expose the underlying hooks (0.10.0 or later is required)")
+        _LOGGER.error("vtherm_api does not expose the underlying hooks (0.13.1 or later is required)")
         return False
     ir.async_delete_issue(hass, DOMAIN, "hooks_unavailable")
 
@@ -204,6 +293,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async_check_entry(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    async_sync_service_issue(hass)
 
     target = entry.data[CONF_TARGET_VTHERM_UNIQUE_ID]
     if hass.is_running:
@@ -233,6 +323,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unregister the factory with the last entry and release the VTherm."""
+    if entry.data.get(CONF_SERVICE):
+        # The commands answer service_unavailable from now on, and the UI plugin is no longer declared.
+        _async_withdraw_ui_plugin(hass)
+        async_sync_service_issue(hass)
+        return True
     from vtherm_api import VThermAPI  # noqa: PLC0415
 
     from .repairs import async_clear_issues, entry_scope  # noqa: PLC0415
@@ -240,7 +335,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Unloading entry '%s' (%s)", entry.title, entry.entry_id)
     async_clear_issues(hass, entry_scope(entry))
 
-    others_loaded = any(other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED for other in hass.config_entries.async_entries(DOMAIN))
+    others_loaded = any(other.entry_id != entry.entry_id and other.state is ConfigEntryState.LOADED for other in quirk_entries(hass))
     if not others_loaded:
         api = VThermAPI.get_vtherm_api(hass)
         if api is not None:
