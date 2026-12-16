@@ -4,6 +4,7 @@ import type { PropertyValues, TemplateResult } from "lit";
 import type { CandidateQuirk, QuirkDescriptor, QuirkInfo } from "./api";
 import { specOfOption, specOfRole } from "./option-field";
 import "./option-field";
+import { alert, button, haStyles, redrawWhenHaReady } from "./ha";
 import { t } from "./translations";
 
 /** What the form sends when the user saves. */
@@ -25,19 +26,31 @@ function same(left: unknown, right: unknown): boolean {
  * It sends `form-save` or `form-cancel`; the section does the call and gives back `errors`, `busy` and `message`.
  */
 export class QuirkForm extends LitElement {
-  static override styles = css`
-    :host {
-      display: block;
-      color: var(--primary-text-color);
-    }
-    .notice,
-    .message {
-      margin: 8px 0;
-    }
-    .message {
-      color: var(--error-color);
-    }
-  `;
+  static override styles = [
+    haStyles,
+    css`
+      :host {
+        display: block;
+        color: var(--primary-text-color);
+      }
+      h3 {
+        margin: 16px 0 8px;
+        font-size: var(--ha-font-size-l, 16px);
+        font-weight: 500;
+      }
+      /* The actions bar of the native cards, inside the block of the underlying: Cancel on the left, Save on the right. */
+      .actions {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        padding: 8px 0 0;
+        border-top: 1px solid var(--divider-color);
+      }
+    `,
+  ];
   static override properties = {
     hass: { attribute: false },
     mode: { type: String },
@@ -86,6 +99,11 @@ export class QuirkForm extends LitElement {
     this._quirk = "";
     this._entities = {};
     this._options = {};
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    redrawWhenHaReady(this);
   }
 
   private descriptor(): QuirkDescriptor | undefined {
@@ -154,7 +172,7 @@ export class QuirkForm extends LitElement {
             @value-changed=${(event: CustomEvent<{ value: string }>) => this.start(event.detail.value)}
           ></vtherm-quirks-field>`
         : html`<p>${descriptor.title}</p>`}
-      ${descriptor.entities.length === 0 ? nothing : html`<h4>${t("form.entities")}</h4>`}
+      ${descriptor.entities.length === 0 ? nothing : html`<h3>${t("form.entities")}</h3>`}
       ${descriptor.entities.map(
         (role) => html`<vtherm-quirks-field
           .hass=${this.hass}
@@ -172,7 +190,7 @@ export class QuirkForm extends LitElement {
       )}
       ${descriptor.options.length === 0
         ? html`<p>${t("form.no_options")}</p>`
-        : html`<h4>${t("form.options")}</h4>
+        : html`<h3>${t("form.options")}</h3>
             ${descriptor.options.map(
               (option) => html`<vtherm-quirks-field
                 .hass=${this.hass}
@@ -188,11 +206,10 @@ export class QuirkForm extends LitElement {
                 }}
               ></vtherm-quirks-field>`,
             )}`}
-      ${this.message === "" ? nothing : html`<div class="message" role="alert">${this.message}</div>`}
-      <div class="notice">${t("notice.restart")}</div>
+      ${this.message === "" ? nothing : alert("error", this.message, "message")} ${alert("info", t("notice.restart"), "notice")}
       <div class="actions">
-        <button type="button" class="save" ?disabled=${!canSave} @click=${() => this.save()}>${t("action.save")}</button>
-        <button type="button" class="cancel" ?disabled=${this.busy} @click=${() => this.cancel()}>${t("action.cancel")}</button>
+        ${button(t("action.cancel"), { className: "cancel", disabled: this.busy, onClick: () => this.cancel() })}
+        ${button(t("action.save"), { className: "save", appearance: "filled", disabled: !canSave, onClick: () => this.save() })}
       </div>
     `;
   }

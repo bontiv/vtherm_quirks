@@ -1,4 +1,4 @@
-import { registerUiPlugin } from "@vtherm/dashboard-sdk";
+import { CORE_MENU_GROUPS, registerUiPlugin } from "@vtherm/dashboard-sdk";
 import "./section";
 import { translations } from "./translations";
 
@@ -12,8 +12,10 @@ registerUiPlugin({
       {
         id: "vtherm_quirks.tab.main",
         title: "tab.title",
-        icon: "mdi:tune-vertical",
         component: "vtherm-quirks-section",
+        // In the run of the general settings, between TPI and the regulation by valve: no heading of its own, and no icon, like the
+        // native entries of that group.
+        group: CORE_MENU_GROUPS.settings,
         placement: { after: "core_tpi.tab.main" },
         // The section draws its own actions: the draft of the thermostat is not ours.
         save_actions: "component",

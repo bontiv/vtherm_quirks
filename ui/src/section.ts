@@ -2,9 +2,10 @@ import type { Hass } from "@vtherm/dashboard-sdk";
 import { LitElement, css, html, nothing } from "lit";
 import type { PropertyValues, TemplateResult } from "lit";
 import { ApiError, createQuirk, deleteQuirk, describeQuirks, getCandidates, getStatus, getThermostat, updateQuirk } from "./api";
-import type { Alert, Candidates, QuirkDescriptor, Status, Thermostat, WriteResult } from "./api";
+import type { Candidates, QuirkDescriptor, Status, Thermostat, WriteResult } from "./api";
+import { alert, button, card, haStyles, redrawWhenHaReady } from "./ha";
 import type { CardDetail } from "./quirk-card";
-import "./quirk-card";
+import { renderStatusAlerts } from "./quirk-card";
 import type { FormSaveDetail } from "./quirk-form";
 import "./quirk-form";
 import { t } from "./translations";
@@ -23,21 +24,36 @@ interface Editing {
 const CHANGED_ELSEWHERE = new Set(["stale_revision", "already_configured", "quirk_not_configured", "entry_removed"]);
 
 /**
- * The section "Quirks" of the configuration of a thermostat: one card per underlying, with the form to create or edit a quirk.
- * It never reads or writes the draft of the thermostat. The language is read from `hass.language`.
+ * The section "Quirks" of the configuration of a thermostat: one card with a block per underlying, with the form to create or edit a
+ * quirk. It never reads or writes the draft of the thermostat. The language is read from `hass.language`.
  */
 export class QuirksSection extends LitElement {
-  static override styles = css`
-    :host {
-      display: block;
-      padding: 16px;
-      color: var(--primary-text-color);
-    }
-    .notice {
-      margin: 8px 0;
-      color: var(--secondary-text-color);
-    }
-  `;
+  static override styles = [
+    haStyles,
+    css`
+      :host {
+        display: block;
+        padding: 16px;
+        color: var(--primary-text-color);
+      }
+      .underlying {
+        padding: 16px 0;
+      }
+      .underlying:first-of-type {
+        padding-top: 8px;
+      }
+      .underlying + .underlying {
+        border-top: 1px solid var(--divider-color);
+      }
+      .underlying:last-child {
+        padding-bottom: 0;
+      }
+      .underlying-title {
+        margin-bottom: 8px;
+        font-weight: 500;
+      }
+    `,
+  ];
   static override properties = {
     hass: { attribute: false },
     thermostatId: { type: String },
@@ -97,6 +113,7 @@ export class QuirksSection extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.connected = true;
+    redrawWhenHaReady(this);
     if (this._phase === "ready") {
       this.schedule();
     }
@@ -321,16 +338,12 @@ export class QuirksSection extends LitElement {
   // ------------------------------------------------------------------
   // Drawing
   // ------------------------------------------------------------------
-  private renderAlerts(alerts: Alert[]): TemplateResult | typeof nothing {
-    return alerts.length === 0 ? nothing : html`<div class="alerts">${alerts.map((alert) => html`<div class="alert" role="status"><strong>${alert.title}</strong><div>${alert.description}</div></div>`)}</div>`;
-  }
-
   private renderError(): TemplateResult {
     const key = `error.${this._errorCode}`;
     const known = ["unauthorized", "service_unavailable", "thermostat_not_found"].includes(this._errorCode);
     const text = known ? (t(key as never) as string) : t("error.read", { code: this._errorCode });
-    return html`<p role="alert">${text}</p>
-      ${this._errorCode === "unauthorized" ? nothing : html`<button type="button" class="retry" @click=${() => void this.load()}>${t("retry")}</button>`}`;
+    return html`${alert("error", text)}
+      ${this._errorCode === "unauthorized" ? nothing : button(t("retry"), { className: "retry", onClick: () => void this.load() })}`;
   }
 
   private renderUnderlying(thermostat: Thermostat, entry: Thermostat["underlyings"][number]): TemplateResult {
@@ -338,7 +351,8 @@ export class QuirksSection extends LitElement {
     const detected = this._candidates?.underlyings.find((item) => item.underlying === underlying)?.detected ?? null;
     if (this._editing?.underlying === underlying) {
       const candidates = this._candidates?.underlyings.find((item) => item.underlying === underlying)?.quirks ?? [];
-      return html`<div class="editing"><strong>${t("card.underlying", { underlying })}</strong>
+      return html`<div class="underlying editing">
+        <div class="underlying-title">${t("card.underlying", { underlying })}</div>
         <vtherm-quirks-form
           .hass=${this.hass}
           .mode=${this._editing.mode}
@@ -359,7 +373,7 @@ export class QuirksSection extends LitElement {
     const alerts = (this._status?.alerts ?? []).filter((alert) => alert.underlying === underlying);
     const state = this._status?.quirks.find((quirk) => quirk.underlying === underlying)?.state;
     const detectedTitle = detected === null ? "" : (this._descriptors.find((descriptor) => descriptor.quirk === detected)?.title ?? detected);
-    return html`<vtherm-quirks-card
+    return html`<div class="underlying"><vtherm-quirks-card
       .underlying=${underlying}
       .quirk=${entry.quirk}
       .descriptor=${this._descriptors.find((descriptor) => descriptor.quirk === entry.quirk?.quirk)}
@@ -371,10 +385,10 @@ export class QuirksSection extends LitElement {
       @card-add=${(event: CustomEvent<CardDetail>) => this.open(event.detail.underlying, "create")}
       @card-edit=${(event: CustomEvent<CardDetail>) => this.open(event.detail.underlying, "edit")}
       @card-delete=${(event: CustomEvent<CardDetail>) => this.removeQuirk(event.detail.underlying)}
-    ></vtherm-quirks-card>`;
+    ></vtherm-quirks-card></div>`;
   }
 
-  protected override render(): TemplateResult {
+  private renderBody(): TemplateResult {
     if (this._phase === "loading") {
       return html`<p role="status">${t("loading")}</p>`;
     }
@@ -386,10 +400,14 @@ export class QuirksSection extends LitElement {
       return html`<p>${t("not_eligible")}</p>`;
     }
     const known = new Set(thermostat.underlyings.map((entry) => entry.underlying));
-    const general = (this._status?.alerts ?? []).filter((alert) => alert.underlying === null || !known.has(alert.underlying));
-    return html`${this._stale ? html`<div class="notice" role="status">${t("notice.stale")}</div>` : nothing}
-      ${this._notice === "" ? nothing : html`<div class="notice" role="status">${this._notice}</div>`} ${this.renderAlerts(general)}
+    const general = (this._status?.alerts ?? []).filter((item) => item.underlying === null || !known.has(item.underlying));
+    return html`${this._stale ? alert("warning", t("notice.stale"), "notice") : nothing}
+      ${this._notice === "" ? nothing : alert("info", this._notice, "notice")} ${renderStatusAlerts(general)}
       ${thermostat.underlyings.map((entry) => this.renderUnderlying(thermostat, entry))}`;
+  }
+
+  protected override render(): TemplateResult {
+    return card(t("tab.title"), this.renderBody());
   }
 }
 

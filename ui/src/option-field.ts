@@ -61,9 +61,10 @@ let counter = 0;
  */
 export class QuirkField extends LitElement {
   static override styles = css`
+    /* The space between two fields of the native tabs: a helper text never touches the next label. */
     :host {
       display: block;
-      margin: 8px 0;
+      margin: 0 0 12px;
       color: var(--primary-text-color);
     }
     .error {

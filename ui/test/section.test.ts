@@ -2,9 +2,11 @@
 import { createFakeHass } from "@vtherm/dashboard-sdk/testing";
 import type { FakeHass } from "@vtherm/dashboard-sdk/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { displayValue } from "../src/quirk-card";
 import "../src/section";
 import type { QuirksSection } from "../src/section";
-import { FakeServer, ZBT_INFO, find, findAll, settle, textOf } from "./server";
+import { translations } from "../src/translations";
+import { FakeServer, ZBT, ZBT_INFO, find, findAll, settle, textOf } from "./server";
 
 let hass: FakeHass;
 let server: FakeServer;
@@ -182,6 +184,107 @@ describe("refresh", () => {
     const base = server.count("status");
     await vi.advanceTimersByTimeAsync(7_000);
     expect(server.count("status")).toBe(base + 3);
+  });
+});
+
+describe("card", () => {
+  // The fake dashboard defines no component of Home Assistant: these are the fallbacks.
+  it("draws one card with the title of the section around both underlyings", async () => {
+    await mount();
+    const cards = section.shadowRoot?.querySelectorAll(".card") ?? [];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.querySelector("h2")?.textContent).toBe("Quirks");
+    expect(cards[0]?.querySelectorAll(".card-content vtherm-quirks-card")).toHaveLength(2);
+    expect(cards[0]?.querySelectorAll(".underlying")).toHaveLength(2);
+  });
+
+  it("draws the loading text inside the card", async () => {
+    section = document.createElement("vtherm-quirks-section") as QuirksSection;
+    Object.assign(section, { hass, thermostatId: "entry_salon" });
+    document.body.append(section);
+    await section.updateComplete;
+    expect(section.shadowRoot?.querySelector(".card .card-content [role=status]")?.textContent).toContain("Loading the quirks");
+  });
+
+  it("draws the error inside the card, as an alert, with the retry action", async () => {
+    server.failAll = "boom";
+    await mount();
+    const content = section.shadowRoot?.querySelector(".card .card-content");
+    expect(content?.querySelector(".fallback-alert.error[role=alert]")?.textContent).toContain("cannot be read (boom)");
+    expect(content?.querySelector("button.retry")).not.toBeNull();
+  });
+
+  it("draws the actions of a block as plain buttons with their classes", async () => {
+    await mount();
+    const first = findAll(section, "vtherm-quirks-card")[0] as HTMLElement;
+    expect(first.shadowRoot?.querySelector("button.edit")?.getAttribute("data-appearance")).toBe("plain");
+    expect(first.shadowRoot?.querySelector("button.delete")?.getAttribute("data-variant")).toBe("danger");
+    const second = findAll(section, "vtherm-quirks-card")[1] as HTMLElement;
+    expect(second.shadowRoot?.querySelector("button.add")?.getAttribute("data-appearance")).toBe("filled");
+  });
+});
+
+describe("summary values", () => {
+  const option = (key: string) => ZBT.options.find((item) => item.key === key);
+
+  it("gives the label of a choice, Yes or No, and a number with its unit", () => {
+    expect(displayValue(option("temperature_source"), "local")).toBe("Local (built-in sensor)");
+    expect(displayValue(option("temperature_source"), "other")).toBe("other");
+    expect(displayValue(option("hot_step"), false)).toBe("No");
+    expect(displayValue(option("hot_step"), true)).toBe("Yes");
+    expect(displayValue(option("delta"), 2)).toBe("2 °C");
+    expect(displayValue({ ...option("delta")!, unit: "%" } as never, 10)).toBe("10 %");
+    expect(displayValue(undefined, "raw")).toBe("raw");
+    expect(displayValue({ key: "x", type: "unsupported", required: false, default: null, label: "X", description: "" }, 3)).toBe("3");
+  });
+
+  it("shows readable values in the summary of a block", async () => {
+    server.thermostat = { ...server.thermostat, underlyings: [{ underlying: "climate.one", quirk: { ...ZBT_INFO, options: { ...ZBT_INFO.options, unknown_key: "kept" } } }] };
+    await mount();
+    const text = textOf(findAll(section, "vtherm-quirks-card")[0] as HTMLElement);
+    expect(text).toContain("Normal temperature source: Local (built-in sensor)");
+    expect(text).toContain("Temperature delta: 2 °C");
+    expect(text).toContain("Hot step: No");
+    expect(text).toContain("unknown_key: kept");
+  });
+
+  it("says No in French", async () => {
+    // The dashboard sets the language of the catalog of the plugin.
+    await translations.setLanguage("fr");
+    try {
+      await mount();
+      expect(textOf(findAll(section, "vtherm-quirks-card")[0] as HTMLElement)).toContain("Hot step: Non");
+    } finally {
+      await translations.setLanguage("en");
+    }
+  });
+});
+
+/** The color literals that a style must not hold: every color comes from a variable of the theme. */
+const COLOR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|:\s*[^;{}]*\b(white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|brown|silver)\b/;
+
+/** The text of the `css` blocks of a source. */
+function stylesOf(source: string): string[] {
+  return Array.from(source.matchAll(/css`([\s\S]*?)`/g), (match) => match[1] ?? "");
+}
+
+describe("styles", () => {
+  it("find a color literal", () => {
+    expect(stylesOf("const s = css`\n  .a {\n    color: #fff;\n  }\n`;").some((style) => COLOR_LITERAL.test(style))).toBe(true);
+    expect(stylesOf("const s = css`.a { background: rgba(0, 0, 0, 0.5); }`;").some((style) => COLOR_LITERAL.test(style))).toBe(true);
+    expect(stylesOf("const s = css`.a { border: 1px solid gray; }`;").some((style) => COLOR_LITERAL.test(style))).toBe(true);
+    expect(stylesOf("const s = css`.a { color: var(--primary-text-color); }`;").some((style) => COLOR_LITERAL.test(style))).toBe(false);
+  });
+
+  it("take every color from the variables of the theme", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const directory = join(process.cwd(), "src");
+    for (const file of readdirSync(directory)) {
+      for (const style of stylesOf(readFileSync(join(directory, file), "utf-8"))) {
+        expect(style, file).not.toMatch(COLOR_LITERAL);
+      }
+    }
   });
 });
 

@@ -206,6 +206,33 @@ describe("server errors", () => {
   });
 });
 
+describe("layout of the form", () => {
+  it("puts the restart notice above the actions bar, then Cancel before Save, Save filled", async () => {
+    await mount();
+    find<HTMLButtonElement>(card(1), ".add")?.click();
+    await settle(section);
+    const root = form().shadowRoot as ShadowRoot;
+    const notice = root.querySelector(".notice") as HTMLElement;
+    const bar = root.querySelector(".actions") as HTMLElement;
+    expect(notice.textContent).toContain("Saving restarts the quirks");
+    expect(notice.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(Array.from(bar.querySelectorAll("button"), (item) => item.className)).toEqual(["cancel", "save"]);
+    expect(bar.querySelector(".save")?.getAttribute("data-appearance")).toBe("filled");
+    expect(bar.querySelector(".cancel")?.getAttribute("data-appearance")).toBe("plain");
+    expect(Array.from(root.querySelectorAll("h3"), (item) => item.textContent)).toEqual(["Entities", "Options"]);
+  });
+
+  it("keeps the form inside the block of its underlying, with its title", async () => {
+    await mount();
+    find<HTMLButtonElement>(card(1), ".add")?.click();
+    await settle(section);
+    const block = section.shadowRoot?.querySelector(".underlying.editing") as HTMLElement;
+    expect(block.querySelector(".underlying-title")?.textContent).toContain("climate.two");
+    expect(block.querySelector("vtherm-quirks-form")).not.toBeNull();
+    expect(section.shadowRoot?.querySelectorAll(".underlying")).toHaveLength(2);
+  });
+});
+
 describe("delete", () => {
   it("sends nothing before the confirmation, names the quirk and the underlying, and moves the focus", async () => {
     await mount();
