@@ -7,8 +7,9 @@ The MOES BRT-100-TRV (Tuya TS0601, manufacturer `_TZE200_b6wax7g0`) exposes only
 ## What Changes
 
 - Add a quirk `moes_brt100` for the BRT-100-TRV under Zigbee2MQTT, based on the shared Tuya preset base class.
-- The quirk keeps the preset `manual` while VTherm heats and puts it back when it changes.
-- The quirk confirms the setpoint after a write and sends it again when the valve does not report it.
+- The quirk keeps the preset `manual` while VTherm heats and while VTherm is off (the valve has only the mode `heat`), and puts it back when it changes.
+- The quirk confirms the setpoint after a write, including the low fallback setpoint sent when VTherm is off, and sends it again when the valve does not report it.
+- Detection by model id `BRT-100-TRV`, or by `TS0601` with `_TZE200_b6wax7g0` (both confirmed on the author's 2 valves, Zigbee2MQTT only).
 - The quirk acts through the setpoint and the preset only. It never writes the valve position or the valve state, which are read only in Zigbee2MQTT.
 - Add translations (en, fr, de), tests and a page `docs/quirks/moes_brt100.md`.
 
