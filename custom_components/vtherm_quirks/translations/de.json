@@ -56,7 +56,8 @@
           "restore_setpoint": "Sollwert wiederherstellen",
           "pre_open": "Voröffnung vor dem vollständigen Schließen",
           "slam_delay": "Dauer der Voröffnung",
-          "min_setpoint": "Minimale gesendete Temperatur"
+          "min_setpoint": "Minimale gesendete Temperatur",
+          "off_setpoint": "Solltemperatur bei ausgeschaltetem Thermostat"
         },
         "data_description": {
           "temperature_source": "Temperaturquelle, die nach dem Kick wiederhergestellt wird. Remote nur wählen, wenn eine andere Automatisierung die externe Temperatur liefert: ihr letzter Wert wird dann wiederhergestellt.",
@@ -67,7 +68,8 @@
           "restore_setpoint": "Wenn das TRV seinen Zeitplan verlässt, wird der Sollwert des Thermostats erneut geschrieben, falls der Zeitplan ihn geändert hat.",
           "pre_open": "Wenn das Thermostat das Ventil schließt, wird es zuerst auf diesen Wert geöffnet, damit der Motor es vollständig schließt. 0 schaltet das ab.",
           "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird.",
-          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet."
+          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet.",
+          "off_setpoint": "Niedrige Solltemperatur, die an das Ventil gesendet wird, wenn das Thermostat ausgeschaltet wird oder in den Schlaf geht, da das Ventil keinen Aus-Modus hat. Mindestens auf dem am Ventil eingestellten Minimum halten: darunter meldet das Ventil sie eventuell nicht zurück. Auf die Grenzen der Climate-Entität begrenzt."
         }
       },
       "service": {
@@ -132,7 +134,8 @@
           "restore_setpoint": "Sollwert wiederherstellen",
           "pre_open": "Voröffnung vor dem vollständigen Schließen",
           "slam_delay": "Dauer der Voröffnung",
-          "min_setpoint": "Minimale gesendete Temperatur"
+          "min_setpoint": "Minimale gesendete Temperatur",
+          "off_setpoint": "Solltemperatur bei ausgeschaltetem Thermostat"
         },
         "data_description": {
           "temperature_source": "Temperaturquelle, die nach dem Kick wiederhergestellt wird. Remote nur wählen, wenn eine andere Automatisierung die externe Temperatur liefert: ihr letzter Wert wird dann wiederhergestellt.",
@@ -143,7 +146,8 @@
           "restore_setpoint": "Wenn das TRV seinen Zeitplan verlässt, wird der Sollwert des Thermostats erneut geschrieben, falls der Zeitplan ihn geändert hat.",
           "pre_open": "Wenn das Thermostat das Ventil schließt, wird es zuerst auf diesen Wert geöffnet, damit der Motor es vollständig schließt. 0 schaltet das ab.",
           "slam_delay": "Zeit, die das Ventil in der Voröffnung bleibt, bevor es geschlossen wird.",
-          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet."
+          "min_setpoint": "Niedrigste Temperatur, die VTherm an die Zone sendet. Unterhalb von etwa 5,5 °C schaltet sich eine Evohome-Zone selbst aus. Wird auf ein Vielfaches der Regelschrittweite aufgerundet.",
+          "off_setpoint": "Niedrige Solltemperatur, die an das Ventil gesendet wird, wenn das Thermostat ausgeschaltet wird oder in den Schlaf geht, da das Ventil keinen Aus-Modus hat. Mindestens auf dem am Ventil eingestellten Minimum halten: darunter meldet das Ventil sie eventuell nicht zurück. Auf die Grenzen der Climate-Entität begrenzt."
         }
       }
     },
@@ -160,6 +164,7 @@
       "options": {
         "none": "Keiner",
         "sonoff_trv_zbt": "Sonoff TRV-ZBT",
+        "moes_brt100": "Moes BRT-100-TRV (Zigbee2MQTT)",
         "moes_trv601": "Moes TRV801 / Tuya TRV601 (Zigbee2MQTT)",
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
@@ -256,6 +261,10 @@
           "service_not_created": "Der Dienst konnte nicht zum Laufen gebracht werden. Prüfe die Protokolle und füge die Integration dann erneut hinzu."
         }
       }
+    },
+    "setpoint_not_confirmed": {
+      "title": "Solltemperatur des Ventils nicht bestätigt",
+      "description": "{name}: Der Quirk {quirk} hat die Solltemperatur {setpoint} °C {count}-mal an {underlying} geschrieben, aber das Ventil meldet {current} °C. Der Quirk hat aufgehört, sie zu senden. Prüfe das Ventil (Batterie, Funkreichweite, am Ventil eingestellte Grenzen) und was sonst seine Solltemperatur schreibt. Der Quirk macht bei der nächsten geschriebenen Solltemperatur weiter."
     }
   }
 }

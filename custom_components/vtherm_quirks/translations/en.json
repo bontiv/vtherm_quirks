@@ -56,7 +56,8 @@
           "restore_setpoint": "Restore the setpoint",
           "pre_open": "Pre-opening before a full close",
           "slam_delay": "Pre-opening duration",
-          "min_setpoint": "Minimum temperature sent"
+          "min_setpoint": "Minimum temperature sent",
+          "off_setpoint": "Setpoint when the thermostat is off"
         },
         "data_description": {
           "temperature_source": "Temperature source restored after the kick. Use Remote only if another automation feeds the external temperature: its last value is then restored.",
@@ -67,7 +68,8 @@
           "restore_setpoint": "When the TRV is taken off its schedule, write the setpoint of the thermostat again if the schedule changed it.",
           "pre_open": "When the thermostat closes the valve, open it to this value first so that the motor closes it fully. 0 disables it.",
           "slam_delay": "Time the valve stays at the pre-opening before it is closed.",
-          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step."
+          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step.",
+          "off_setpoint": "Low setpoint sent to the valve when the thermostat turns off or goes to sleep, because the valve has no off mode. Keep it at or above the minimum set on the valve: below it the valve may not report it. Bounded to the limits of the climate entity."
         }
       },
       "service": {
@@ -132,7 +134,8 @@
           "restore_setpoint": "Restore the setpoint",
           "pre_open": "Pre-opening before a full close",
           "slam_delay": "Pre-opening duration",
-          "min_setpoint": "Minimum temperature sent"
+          "min_setpoint": "Minimum temperature sent",
+          "off_setpoint": "Setpoint when the thermostat is off"
         },
         "data_description": {
           "temperature_source": "Temperature source restored after the kick. Use Remote only if another automation feeds the external temperature: its last value is then restored.",
@@ -143,7 +146,8 @@
           "restore_setpoint": "When the TRV is taken off its schedule, write the setpoint of the thermostat again if the schedule changed it.",
           "pre_open": "When the thermostat closes the valve, open it to this value first so that the motor closes it fully. 0 disables it.",
           "slam_delay": "Time the valve stays at the pre-opening before it is closed.",
-          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step."
+          "min_setpoint": "Lowest temperature VTherm sends to the zone. Below about 5.5 °C an Evohome zone switches itself off. Raised to a multiple of the regulation step.",
+          "off_setpoint": "Low setpoint sent to the valve when the thermostat turns off or goes to sleep, because the valve has no off mode. Keep it at or above the minimum set on the valve: below it the valve may not report it. Bounded to the limits of the climate entity."
         }
       }
     },
@@ -160,6 +164,7 @@
       "options": {
         "none": "None",
         "sonoff_trv_zbt": "Sonoff TRV-ZBT",
+        "moes_brt100": "Moes BRT-100-TRV (Zigbee2MQTT)",
         "moes_trv601": "Moes TRV801 / Tuya TRV601 (Zigbee2MQTT)",
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
@@ -256,6 +261,10 @@
           "service_not_created": "The service could not be made to work. Check the logs, then add the integration again."
         }
       }
+    },
+    "setpoint_not_confirmed": {
+      "title": "Valve setpoint not confirmed",
+      "description": "{name}: the quirk {quirk} wrote the setpoint {setpoint} °C to {underlying} {count} times, but the valve reports {current} °C. The quirk stopped sending it. Check the valve (battery, radio range, limits set on the valve) and what else writes its setpoint. The quirk starts again at the next setpoint written."
     }
   }
 }

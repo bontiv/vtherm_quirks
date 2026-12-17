@@ -26,6 +26,7 @@ from custom_components.vtherm_quirks.quirks.eurotronic_trv import (
 from custom_components.vtherm_quirks.quirks.honeywell_evohome import (
     HoneywellEvohomeQuirk,
 )
+from custom_components.vtherm_quirks.quirks.moes_brt100 import MoesBrt100Quirk
 from custom_components.vtherm_quirks.quirks.moes_trv601 import MoesTrv601Quirk
 from custom_components.vtherm_quirks.quirks.sonoff_trv_zbt import SonoffTrvZbtQuirk
 from custom_components.vtherm_quirks.quirks.sonoff_trvzb import SonoffTrvzbQuirk
@@ -95,6 +96,7 @@ def test_compatible_quirks() -> None:
     assert compatible_quirks(vtherm_entry_infos()) == [
         EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,
+        MoesBrt100Quirk,
         MoesTrv601Quirk,
         SonoffTrvZbtQuirk,
         SonoffTrvzbQuirk,
@@ -104,6 +106,7 @@ def test_compatible_quirks() -> None:
     assert compatible_quirks(vtherm_entry_infos(auto_regulation_mode="auto_regulation_slow")) == [
         EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,
+        MoesBrt100Quirk,
         MoesTrv601Quirk,
         TuyaTv02Quirk,
     ]
