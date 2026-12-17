@@ -14,7 +14,7 @@
 
 ## 3. Setpoint confirmation
 
-- [x] 3.1 Read the setpoint VTherm last sent, as `tuya_tv02._expected_setpoint` does, and listen to the state of the VTherm entity to see `last_sent_temperature` change. Verify with a test using the `vtherm_over_climate` attribute and the fallback.
+- [x] 3.1 Read the setpoint VTherm last sent, as `tuya_tv02._expected_setpoint` does, and listen to the state of the VTherm entity to see `last_sent_temperature` change. Without that value, nothing is confirmed: the target of VTherm is not a fallback, so a wheel turn is never corrected. Verify with tests using the `vtherm_over_climate` attribute and without it.
 - [x] 3.2 Start a pending write when `last_sent_temperature` changes, when the hook announces a mode, or when the quirk writes the off setpoint. After `SETPOINT_CONFIRM_DELAY` (30 s), compare the reported `temperature` and send the expected value again when it differs. Verify: reported (no resend), missing (resend), wheel turn with no pending write (no resend).
 - [x] 3.3 Compare with a tolerance of half of `target_temp_step`, inclusive, 0.25 when it is missing. Verify: a 19.5 setpoint reported as 19 or 20 causes no resend, a lost write from 19 to 20 causes one.
 - [x] 3.4 Stop after `MAX_SETPOINT_RESENDS` (3) resends and add the repair issue `setpoint_not_confirmed`, cleared by a new pending write or when the valve reports the expected value. Verify in the same file.

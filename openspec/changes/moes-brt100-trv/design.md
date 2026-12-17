@@ -57,7 +57,7 @@ Existing code: `quirks/_tuya_preset.py` (preset kept in line with the VTherm mod
 - **Two valves of one author.** The model id may cover the two other manufacturers of the model, with unknown behavior. Both known valves share one fingerprint.
 - **Mechanical closing is not proved.** Only the setpoint reported by Home Assistant is checked. A confirmed low setpoint does not prove that water stopped. The author confirms that his 5 °C fallback does not guarantee mechanical closing.
 - **The `off` command of VTherm is refused.** The valve does not list `off`. The quirk cannot cancel that command; the errors it may log are documented.
-- **Internal attribute.** `last_sent_temperature` is read from an attribute of VTherm that is not a contract. If it disappears, the quirk confirms nothing; the tests pin its form.
+- **Internal attribute.** `last_sent_temperature` is read from an attribute of VTherm that is not a contract. If it disappears, the quirk confirms nothing; the tests pin its form. The target temperature of VTherm is never used instead: a setpoint VTherm did not send could overwrite a wheel turn.
 - **Off setpoint and Follow Device Changes.** A resend of the off setpoint comes after the 15 s during which VTherm ignores the valve. With Follow Device Changes on, VTherm may take it as a user change.
 - **Wheel turns of one step.** VTherm ignores a valve setpoint within one step of the last one it sent. With a step of 1 °C, a wheel turn of 1 °C is not followed by VTherm, and the quirk does not correct it either.
 - **Resend and wheel.** A resend can overwrite a turn made while a write is pending. The pending window ends as soon as the valve reports the value.

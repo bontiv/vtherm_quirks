@@ -40,7 +40,7 @@ The quirk has no entity to set.
 | Issue | Severity | Meaning |
 |---|---|---|
 | `preset_keeps_changing` | warning | The valve left `manual` again after 3 corrections. Look for what changes the preset: the valve itself, an automation or another integration. |
-| `setpoint_not_confirmed` | warning | The valve did not report the setpoint after 3 resends. Check the battery, the radio range, the limits set on the valve and what else writes its setpoint. |
+| `setpoint_not_confirmed` | warning | The valve did not report the setpoint after the first write and 3 resends (4 writes). Check the battery, the radio range, the limits set on the valve and what else writes its setpoint. |
 
 ## Settings of the VTherm
 
@@ -57,5 +57,5 @@ The quirk has no entity to set.
 - **Wheel turns of one step.** VTherm ignores a setpoint reported by the valve within one `target_temp_step` of the last one it sent. With a step of 1 °C, a turn of 1 °C is not followed by VTherm, and the quirk does not correct it either.
 - **Resend and wheel.** A resend can overwrite a turn of the wheel made while a write is pending.
 - **Your own automations.** If you already send a fallback setpoint when VTherm is off, set `off_setpoint` to the same value or remove the automation. Both may send a setpoint; the limit of 3 resends bounds it.
-- **Internal attribute.** The setpoint last sent by VTherm is read in the `vtherm_over_climate` attribute of the VTherm entity, which is not a contract. If it disappears, the setpoints of VTherm are no longer confirmed (the off setpoint still is).
+- **Internal attribute.** The setpoint last sent by VTherm is read in the `vtherm_over_climate` attribute of the VTherm entity, which is not a contract. If it disappears, the setpoints of VTherm are no longer confirmed (the off setpoint still is). The target temperature of VTherm is never used instead, so a wheel turn is never corrected.
 - The identifiers of the device in the Home Assistant registry are not confirmed on a real device yet. If the quirk is not proposed for your valve, choose it by hand and report the manufacturer, model and model id of your device on issue #14.
