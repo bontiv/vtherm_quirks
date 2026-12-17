@@ -162,15 +162,14 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
         return to_float(mine.get("last_sent_temperature")) if isinstance(mine, dict) else None
 
     def _expected_setpoint(self) -> float | None:
-        """Setpoint the valve must report: the off setpoint, or the one of VTherm."""
+        """Setpoint the valve must report: the off setpoint, or the one VTherm sent.
+
+        None when VTherm sent none: the target of VTherm is not used, so a wheel
+        turn is never corrected.
+        """
         if self._expected_fixed is not None:
             return self._expected_fixed
-        if (sent := self._last_sent(self._vtherm_state())) is not None:
-            return sent
-        for name in ("regulated_target_temperature", "target_temperature"):
-            if (value := to_float(getattr(self.runtime, name, None))) is not None:
-                return value
-        return None
+        return self._last_sent(self._vtherm_state())
 
     def _reported(self, expected: float, state: State | None = None) -> bool:
         """True when the valve reports ``expected``, within half of its step (inclusive)."""
@@ -239,7 +238,11 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
                 )
                 self._unconfirmed = QuirkIssue(
                     ISSUE_SETPOINT_NOT_CONFIRMED,
-                    placeholders={"setpoint": f"{expected:g}", "current": str(current)},
+                    placeholders={
+                        "setpoint": f"{expected:g}",
+                        "current": str(current),
+                        "count": str(1 + MAX_SETPOINT_RESENDS),
+                    },
                 )
                 self._unconfirmed_expected = expected
                 self.request_issue_sync()

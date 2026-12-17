@@ -264,7 +264,7 @@
     },
     "setpoint_not_confirmed": {
       "title": "Valve setpoint not confirmed",
-      "description": "{name}: the quirk {quirk} wrote the setpoint {setpoint} °C to {underlying} 4 times, but the valve reports {current} °C. The quirk stopped sending it. Check the valve (battery, radio range, limits set on the valve) and what else writes its setpoint. The quirk starts again at the next setpoint written."
+      "description": "{name}: the quirk {quirk} wrote the setpoint {setpoint} °C to {underlying} {count} times, but the valve reports {current} °C. The quirk stopped sending it. Check the valve (battery, radio range, limits set on the valve) and what else writes its setpoint. The quirk starts again at the next setpoint written."
     }
   }
 }

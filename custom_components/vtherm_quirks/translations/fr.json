@@ -264,7 +264,7 @@
     },
     "setpoint_not_confirmed": {
       "title": "Consigne de la vanne non confirmée",
-      "description": "{name} : le quirk {quirk} a écrit la consigne {setpoint} °C sur {underlying} 4 fois, mais la vanne indique {current} °C. Le quirk a arrêté de l'envoyer. Vérifiez la vanne (pile, portée radio, limites réglées sur la vanne) et ce qui d'autre écrit sa consigne. Le quirk reprend à la prochaine consigne écrite."
+      "description": "{name} : le quirk {quirk} a écrit la consigne {setpoint} °C sur {underlying} {count} fois, mais la vanne indique {current} °C. Le quirk a arrêté de l'envoyer. Vérifiez la vanne (pile, portée radio, limites réglées sur la vanne) et ce qui d'autre écrit sa consigne. Le quirk reprend à la prochaine consigne écrite."
     }
   }
 }

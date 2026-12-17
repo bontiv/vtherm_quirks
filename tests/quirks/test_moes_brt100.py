@@ -610,7 +610,10 @@ async def test_resends_stop_and_report(hass: HomeAssistant) -> None:
     assert sim.kinds("temperature") == [21.0] * MAX_SETPOINT_RESENDS
     issues = quirk.check_configuration()
     assert [(issue.key, dict(issue.placeholders)) for issue in issues] == [
-        ("setpoint_not_confirmed", {"setpoint": "21", "current": "19.0"})
+        (
+            "setpoint_not_confirmed",
+            {"setpoint": "21", "current": "19.0", "count": str(1 + MAX_SETPOINT_RESENDS)},
+        )
     ]
     # Nothing more is sent.
     await advance(hass, DELAY)
@@ -647,13 +650,43 @@ async def test_repair_cleared_by_a_new_write(hass: HomeAssistant) -> None:
     assert quirk.check_configuration() == []
 
 
-async def test_fallback_without_the_vtherm_attribute(hass: HomeAssistant) -> None:
-    """After a mode hook with no vtherm_over_climate attribute, the target temperature is used."""
+async def test_no_fallback_without_the_vtherm_attribute(hass: HomeAssistant) -> None:
+    """Without vtherm_over_climate the target of VTherm is not used: nothing is written."""
     quirk, sim, _, runtime = make_quirk(hass)
     runtime.target_temperature = 21.0
+    runtime.regulated_target_temperature = 21.0
     sim.set("manual", temperature=18.0)
     await quirk.async_start()
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "heat", None)
+    await flush()
+    await advance(hass, DELAY)
+    assert sim.calls == []
+
+
+async def test_wheel_turn_during_a_mode_change_without_a_sent_setpoint(hass: HomeAssistant) -> None:
+    """Mode change with no setpoint sent by VTherm, wheel turned during the delay: no write."""
+    quirk, sim, _, runtime = make_quirk(hass, mode="off")
+    runtime.target_temperature = 21.0
+    sim.set("manual", temperature=18.0)
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    await flush()
+    sim.calls.clear()
+    sim.set("manual", temperature=24.0)  # the user turns the wheel
+    await flush()
+    await advance(hass, DELAY)
+    assert sim.calls == []
+
+
+async def test_off_to_heat_confirms_the_setpoint_vtherm_sends(hass: HomeAssistant) -> None:
+    """The normal case: the attribute changes after the mode, the valve misses it, it is resent."""
+    set_vtherm(hass, last_sent=19.0, mode="off")
+    quirk, sim, _, runtime = make_quirk(hass, mode="off")
+    sim.set("manual", temperature=5.0)
+    await quirk.async_start()
+    runtime.vtherm_hvac_mode = "heat"
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "off", None)
+    set_vtherm(hass, last_sent=21.0, mode="heat")
     await flush()
     await advance(hass, DELAY)
     assert sim.calls == [("temperature", 21.0)]

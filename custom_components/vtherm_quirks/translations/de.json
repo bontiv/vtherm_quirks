@@ -264,7 +264,7 @@
     },
     "setpoint_not_confirmed": {
       "title": "Solltemperatur des Ventils nicht bestätigt",
-      "description": "{name}: Der Quirk {quirk} hat die Solltemperatur {setpoint} °C 4-mal an {underlying} geschrieben, aber das Ventil meldet {current} °C. Der Quirk hat aufgehört, sie zu senden. Prüfe das Ventil (Batterie, Funkreichweite, am Ventil eingestellte Grenzen) und was sonst seine Solltemperatur schreibt. Der Quirk macht bei der nächsten geschriebenen Solltemperatur weiter."
+      "description": "{name}: Der Quirk {quirk} hat die Solltemperatur {setpoint} °C {count}-mal an {underlying} geschrieben, aber das Ventil meldet {current} °C. Der Quirk hat aufgehört, sie zu senden. Prüfe das Ventil (Batterie, Funkreichweite, am Ventil eingestellte Grenzen) und was sonst seine Solltemperatur schreibt. Der Quirk macht bei der nächsten geschriebenen Solltemperatur weiter."
     }
   }
 }
