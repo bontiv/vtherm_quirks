@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+## [0.4.0-beta2]
+The first beta with a UI plugin for `vtherm_dashboard` 0.4, a `Dashboard integration` service, and a quirk for the Moes BRT-100-TRV.
+
 ### Added
 - A section `Quirks` in the configuration of a thermostat in `vtherm_dashboard` 0.4.0 or later: list, add, edit and delete the quirks of the underlyings, with the state and the alerts of each quirk. The form is drawn from the options of the quirk. See `docs/quirks/dashboard.md`.
 - Moes BRT-100-TRV (Zigbee2MQTT), see issue #14. The quirk keeps the preset `manual`, sends a low setpoint (option `off_setpoint`, 5 °C by default) when Versatile Thermostat turns off or goes to sleep, since the valve has no `off`, and sends again a setpoint that the valve does not report within 30 seconds (3 times at most, then a repair issue). It never writes the position or the state of the valve.
@@ -15,6 +18,7 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 ### For contributors
 - The UI module is in `ui/` (Node 24, `npm ci`, `npm run build`). It is not committed: the CI jobs `ui` and `package` build it, the release archive carries it, and `scripts/check_release_archive.py` checks the archive.
 - Websocket commands `vtherm_quirks/...` (administrators only) to list, read, create, update and delete the quirks of a thermostat, and to read the option descriptors and the status. See `CONTRIBUTING.md`.
+- The `hacs` job of the CI no longer ignores the check `brands`.
 
 ## [0.4.0-beta1]
 The Eurotronic quirk supports the Comet Zigbee (COZB0001), and the Tuya TV02 quirk works again under Zigbee2MQTT.
