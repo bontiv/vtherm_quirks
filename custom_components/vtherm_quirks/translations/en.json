@@ -29,7 +29,8 @@
           "opening_degree": "Valve opening degree",
           "closing_degree": "Valve closing degree",
           "trv_mode": "TRV mode",
-          "valve_position": "Valve position (optional)"
+          "valve_position": "Valve position (optional)",
+          "external_measured_room_sensor": "External room temperature (0.01 °C)"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT: heating_valve_position. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
@@ -41,7 +42,8 @@
           "opening_degree": "Zigbee2MQTT: valve_opening_degree. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
           "closing_degree": "Zigbee2MQTT: valve_closing_degree. ZHA: Valve closing degree. The quirk writes it: do not configure it in the thermostat.",
           "trv_mode": "Zigbee2MQTT: trv_mode. The quirk keeps it on 1 with the direct valve control, on 2 otherwise.",
-          "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat."
+          "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat.",
+          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree."
         }
       },
       "options": {
@@ -107,7 +109,8 @@
           "opening_degree": "Valve opening degree",
           "closing_degree": "Valve closing degree",
           "trv_mode": "TRV mode",
-          "valve_position": "Valve position (optional)"
+          "valve_position": "Valve position (optional)",
+          "external_measured_room_sensor": "External room temperature (0.01 °C)"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT: heating_valve_position. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
@@ -119,7 +122,8 @@
           "opening_degree": "Zigbee2MQTT: valve_opening_degree. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
           "closing_degree": "Zigbee2MQTT: valve_closing_degree. ZHA: Valve closing degree. The quirk writes it: do not configure it in the thermostat.",
           "trv_mode": "Zigbee2MQTT: trv_mode. The quirk keeps it on 1 with the direct valve control, on 2 otherwise.",
-          "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat."
+          "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat.",
+          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree."
         }
       },
       "options": {
@@ -169,7 +173,8 @@
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
         "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)",
-        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)"
+        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)",
+        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)"
       }
     },
     "temperature_source": {
