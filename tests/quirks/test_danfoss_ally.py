@@ -6,6 +6,8 @@ every service call, and the room temperature is a fake runtime attribute.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from typing import Any
 
 import pytest
@@ -16,7 +18,6 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.vtherm_quirks.quirks import compatible_quirks, detect_quirk
 from custom_components.vtherm_quirks.quirks.danfoss_ally import (
-    ALLY_MODEL_IDS,
     ALLY_MODELS,
     MIN_WRITE_INTERVAL,
     REFRESH_INTERVAL,
@@ -122,9 +123,25 @@ def test_detects_each_model(hass: HomeAssistant, model: str) -> None:
     assert DanfossAllyQuirk.match_device(make_device(hass, model=model))
 
 
-@pytest.mark.parametrize("model_id", ALLY_MODEL_IDS)
+@pytest.mark.parametrize("model_id", ALLY_MODELS)
 def test_detects_each_model_id(hass: HomeAssistant, model_id: str) -> None:
+    """The Home Assistant discovery of Zigbee2MQTT puts the Z2M model in ``model_id``."""
     assert DanfossAllyQuirk.match_device(make_device(hass, model="Whatever", model_id=model_id))
+
+
+@pytest.mark.parametrize(
+    "model,model_id",
+    [
+        ("Ally thermostat", "014G2461"),  # Danfoss Ally, as Zigbee2MQTT sends it
+        ("Ally thermostat", "014G2463"),  # white label
+        ("Popp radiator thermostat", "701721"),  # Popp
+    ],
+)
+def test_detects_the_device_as_zigbee2mqtt_registers_it(hass: HomeAssistant, model: str, model_id: str) -> None:
+    """Zigbee2MQTT sends ``model = definition.description`` and ``model_id = definition.model``."""
+    device = make_device(hass, model=model, model_id=model_id, manufacturer="Danfoss")
+    assert DanfossAllyQuirk.match_device(device)
+    assert detect_quirk(device, vtherm_entry_infos()) is DanfossAllyQuirk
 
 
 @pytest.mark.parametrize(
@@ -134,9 +151,9 @@ def test_detects_each_model_id(hass: HomeAssistant, model_id: str) -> None:
         (" 014G2461 ", None),
         ("Ally thermostat (014G2461)", None),
         ("Radiator thermostat (701721)", "x"),
-        (None, "etrv0100"),
-        ("x", "eT093wro"),
-        ("Zigbee thermostat (eTRV0103)", None),
+        (None, "014g2463"),
+        ("x", " 701721 "),
+        ("Zigbee thermostat (701721)", None),
     ],
 )
 def test_detection_ignores_case_and_description(
@@ -153,6 +170,7 @@ def test_detection_ignores_case_and_description(
         ("Danfoss Ally", None),
         ("014G2462", None),  # another Danfoss model
         ("eTRV0200", "eTRV0200"),
+        ("Ally thermostat", "eTRV0100"),  # Zigbee level id: never in the Home Assistant registry, not matched
         ("Living Connect", "014G0013"),
         (None, None),
         ("014G2461 extra", None),  # not exact, not "(model)"
@@ -166,7 +184,7 @@ def test_other_models_are_not_detected(hass: HomeAssistant, model: str | None, m
 @pytest.mark.parametrize("domain", ["zha", "hue", "tuya"])
 def test_other_integrations_are_not_detected(hass: HomeAssistant, domain: str) -> None:
     """ZHA is not covered, whatever the model."""
-    device = make_device(hass, model="014G2461", model_id="eTRV0100", domain=domain)
+    device = make_device(hass, model="014G2461", model_id="014G2461", domain=domain)
     assert not DanfossAllyQuirk.match_device(device)
 
 
@@ -220,6 +238,7 @@ def test_discovers_the_external_sensor(hass: HomeAssistant) -> None:
         (35.0, 3500),
         (36.0, 3500),
         (80.0, 3500),
+        (1e308, 3500),  # the scaling overflows to inf: clamped, never an exception
         (-79.99, -7999),
         (-79.994, -7999),
     ],
@@ -231,7 +250,7 @@ async def test_writes_the_scaled_temperature(hass: HomeAssistant, temperature: f
     await quirk.async_stop()
 
 
-@pytest.mark.parametrize("temperature", [-85.0, -80.0, -79.996, -1000.0, float("-inf")])
+@pytest.mark.parametrize("temperature", [-85.0, -80.0, -79.996, -1000.0, float("-inf"), -1e308])
 async def test_value_below_the_lower_bound_is_not_written(hass: HomeAssistant, temperature: float) -> None:
     quirk, sim, _ = await make_quirk(hass, temperature)
     assert sim.writes == []
@@ -506,6 +525,106 @@ async def test_a_failed_write_is_retried_after_the_delay(hass: HomeAssistant) ->
     await advance(hass, THROTTLE)
     assert calls == [2100, 2102]
     assert sim.writes == []
+    await quirk.async_stop()
+
+
+async def test_a_failed_write_forgets_the_last_value(hass: HomeAssistant) -> None:
+    """After a write that succeeded, a failed one makes a change under 0.1 °C from the old value written."""
+    sim = AllySim(hass)
+    calls: list[int] = []
+    fail = False
+
+    async def flaky(call: ServiceCall) -> None:
+        calls.append(call.data["value"])
+        if fail:
+            raise ValueError("refused")
+        hass.states.async_set(EXTERNAL, str(call.data["value"]))
+
+    hass.services.async_register("number", "set_value", flaky)
+    runtime = FakeRuntime(hass)
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, {})
+    await quirk.async_start()
+    await flush()
+    assert calls == [2100]  # written
+    await advance(hass, THROTTLE)
+    fail = True
+    set_temperature(hass, runtime, 21.5)
+    await flush()
+    assert calls == [2100, 2150]  # failed
+    fail = False
+    set_temperature(hass, runtime, 21.02)  # 0.02 °C from the value last written (2100), but that write failed
+    await flush()
+    assert calls == [2100, 2150]  # still within the 5 minutes
+    await advance(hass, THROTTLE)
+    assert calls == [2100, 2150, 2102]
+    assert sim.writes == []
+    await quirk.async_stop()
+
+
+async def test_writes_do_not_overlap(hass: HomeAssistant) -> None:
+    """A reset during a write waits for it: one call at a time, the latest value written last."""
+    AllySim(hass)
+    calls: list[int] = []
+    running = 0
+    overlap = 0
+    release = asyncio.Event()
+
+    async def slow(call: ServiceCall) -> None:
+        nonlocal running, overlap
+        running += 1
+        overlap = max(overlap, running)
+        calls.append(call.data["value"])
+        await release.wait()
+        running -= 1
+        hass.states.async_set(EXTERNAL, str(call.data["value"]))
+
+    hass.services.async_remove("number", "set_value")
+    hass.services.async_register("number", "set_value", slow)
+    runtime = FakeRuntime(hass)
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, {})
+    await quirk.async_start()
+    await flush()
+    assert calls == [2100]  # in flight
+    set_temperature(hass, runtime, 22.0)
+    hass.states.async_set(EXTERNAL, "1800")
+    hass.states.async_set(EXTERNAL, "-8000")  # the valve forgot it: a write that skips the 5 minutes
+    await flush()
+    assert calls == [2100]  # waits for the first one
+    release.set()
+    await flush()
+    assert calls == [2100, 2200]
+    assert overlap == 1
+    assert quirk._last_value == 2200  # pylint: disable=protected-access
+    await quirk.async_stop()
+
+
+async def test_an_unavailable_valve_is_warned_once_per_unavailable_period(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    quirk, sim, _ = await make_quirk(hass, 21.0)
+    sim.clear()
+    caplog.set_level(logging.DEBUG)
+
+    def warnings() -> list[str]:
+        return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING and "unavailable" in r.getMessage()]
+
+    hass.states.async_set(EXTERNAL, "unavailable")
+    await advance(hass, REFRESH)  # refresh: skipped
+    await advance(hass, REFRESH)  # and again
+    await advance(hass, REFRESH)
+    assert sim.writes == []
+    assert len(warnings()) == 1
+    assert EXTERNAL in warnings()[0]
+    hass.states.async_set(EXTERNAL, "-8000")  # back: the write is done
+    await advance(hass, THROTTLE)
+    assert sim.writes == [2100]
+    assert len(warnings()) == 1
+    hass.states.async_set(EXTERNAL, "unavailable")  # lost again: a new period
+    await advance(hass, REFRESH)
+    await advance(hass, REFRESH)
+    assert len(warnings()) == 2
     await quirk.async_stop()
 
 

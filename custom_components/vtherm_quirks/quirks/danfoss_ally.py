@@ -18,6 +18,7 @@ writes, because the two writers would fight.
 
 from __future__ import annotations
 
+import asyncio
 import math
 from typing import TYPE_CHECKING, ClassVar
 
@@ -36,14 +37,15 @@ if TYPE_CHECKING:
 # Danfoss Ally
 #
 # Verified = read in the sources of Zigbee2MQTT (zigbee-herdsman-converters
-# src/devices/danfoss.ts) and in the documentation of the Danfoss Ally. How
-# these models and model ids, and the entity of the external sensor, appear in
-# the Home Assistant registry has not been checked on a real device.
+# src/devices/danfoss.ts, and lib/extension/homeassistant.ts of Zigbee2MQTT) and
+# in the documentation of the Danfoss Ally. The entity of the external sensor
+# has not been checked on a real device.
 # ---------------------------------------------------------------------------
-# Z2M models: Danfoss Ally, its white label, and the Popp.
-ALLY_MODELS = ("014G2461", "014G2463", "701721")  # verified in Z2M, registry form not
-# Zigbee model ids of the Ally (the two last ones are the Popp).
-ALLY_MODEL_IDS = ("ETRV0100", "ETRV0101", "ETRV0103", "ET093WRO", "ET093WRG")  # verified in Z2M
+# Z2M models: Danfoss Ally, its white label, and the Popp. The Home Assistant
+# discovery of Zigbee2MQTT sends the description as ``model`` ("Ally thermostat")
+# and the Z2M model as ``model_id`` ("014G2461"), so they are matched on both.
+# The Zigbee model ids (eTRV0100...) never reach the Home Assistant registry and are not matched.
+ALLY_MODELS = ("014G2461", "014G2463", "701721")  # verified in Z2M
 
 ROLE_EXTERNAL_SENSOR = "external_measured_room_sensor"
 
@@ -86,15 +88,14 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         """True for a Danfoss Ally paired with Zigbee2MQTT.
 
         Only the model and the model id are compared, as an exact value or as
-        ``<description> (<model>)``, ignoring the case. The name ``Ally`` alone
+        ``<description> (<model>)`` (the form of older Zigbee2MQTT versions), ignoring the case. The name ``Ally`` alone
         is a marketing name and does not match.
         """
         if not is_z2m(device):
             return False
         model = (device.model or "").strip().upper()
         model_id = (getattr(device, "model_id", None) or "").strip().upper()
-        names = tuple(name.upper() for name in ALLY_MODELS + ALLY_MODEL_IDS)
-        return any(text == name or text.endswith(f"({name})") for text in (model, model_id) for name in names)
+        return any(text == name or text.endswith(f"({name})") for text in (model, model_id) for name in ALLY_MODELS)
 
     @classmethod
     def discover_entities(cls, hass: HomeAssistant, device: DeviceEntry) -> dict[str, str | None]:
@@ -120,6 +121,11 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         self._change_waiting = False
         self._throttle_cancel = None
         self._refresh_cancel = None
+        # One write at a time: a refresh, a reset or the startup write skips the 5 minutes, so two writes may start
+        # together. The lock keeps them in the order they started, so the last value written is the latest.
+        self._write_lock = asyncio.Lock()
+        # The unavailable valve was already logged as a warning: once per unavailable period.
+        self._unavailable_warned = False
 
     # -- value ---------------------------------------------------------
     def _scaled_temperature(self) -> int | None:
@@ -134,7 +140,10 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         temperature = to_float(temperature)
         if temperature is None or not math.isfinite(temperature):
             return None
-        value = round(temperature * 100)
+        scaled = temperature * 100
+        if not math.isfinite(scaled):  # a finite temperature so large that the scaling overflows
+            return MAX_VALUE if scaled > 0 else None
+        value = round(scaled)
         if value < MIN_VALUE:
             return None
         return min(value, MAX_VALUE)
@@ -159,6 +168,10 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         self.spawn(self._write(value), "write external temperature")
 
     async def _write(self, value: int) -> None:
+        async with self._write_lock:
+            await self._write_locked(value)
+
+    async def _write_locked(self, value: int) -> None:
         entity_id = self.entities.get(ROLE_EXTERNAL_SENSOR)
         if self.superseded or not entity_id:
             return
@@ -167,7 +180,9 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         # flag stay as they are, and the next trigger or the recovery of the valve writes again.
         state = self.hass.states.get(entity_id)
         if state is None or state.state == STATE_UNAVAILABLE:
-            self.log.debug("%s is unavailable, nothing written", entity_id)
+            if not self._unavailable_warned:
+                self._unavailable_warned = True
+                self.log.warning("%s is unavailable, the temperature is not written until it is back", entity_id)
             return
         if await self.call_service("number", "set_value", {"entity_id": entity_id, "value": value}):
             self._last_value = value
@@ -233,6 +248,7 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         old_state = event.data["old_state"]
         if new_state is None or new_state.state == STATE_UNAVAILABLE:
             return
+        self._unavailable_warned = False  # the valve is available: a new loss is logged again
         if to_float(new_state.state) != RESET_VALUE:
             if old_state is None or old_state.state == STATE_UNAVAILABLE:
                 self._on_change()  # the valve is back: writes a value that was skipped, nothing otherwise
