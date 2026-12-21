@@ -10,7 +10,8 @@ The Danfoss Ally (model `014G2461`, Zigbee2MQTT) takes the external room tempera
 - The quirk writes the current room temperature of VTherm to the external sensor of the valve in hundredths of a degree, and keeps it fresh, since the valve forgets it after 3 hours (or 35 minutes in Room Sensor Mode).
 - The quirk writes once when it starts, if the room temperature is known, without waiting for a change or the refresh delay.
 - The quirk writes nothing when the room temperature is unknown (at startup too), and never writes `-8000`, the value that disables the external sensor.
-- The quirk raises a repair when the synchronization of the device temperature is enabled in VTherm because the two writers would fight.
+- The quirk does not count a write as done when the valve entity is unavailable (Home Assistant drops such a call silently): it writes again at the next trigger or when the valve is back.
+- The quirk raises a repair when the synchronization of the device temperature is enabled in VTherm because the two writers would fight. The user must disable that synchronization: the quirk does not disable it and does not pause its own writes, so the valve behaviour is undefined while it is on.
 - Add translations (en, fr, de), tests and a page `docs/quirks/danfoss_ally.md`.
 
 ## Non-goals
@@ -32,4 +33,4 @@ The Danfoss Ally (model `014G2461`, Zigbee2MQTT) takes the external room tempera
 - New module `custom_components/vtherm_quirks/quirks/danfoss_ally.py`.
 - Translations, README quirk lists, new docs page, tests.
 - No new dependency and no change to the base classes.
-- The reporter of #25 offered to write and test a pull request. This change is a plan to agree on before anyone codes.
+- The reporter of #25 offered to test; task 3.2 stays open until a beta is tested on real valves.

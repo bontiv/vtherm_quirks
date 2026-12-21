@@ -8,10 +8,12 @@
 - [x] 1.4 Refresh the value every 25 minutes, on a change of at least 0.1 °C no more often than every 5 minutes, and when the valve reports `-8000`. Verify with timed tests, including the reset to `-8000`, which makes the quirk write the current temperature.
 - [x] 1.5 Write nothing when `current_temperature` is `None` or not a number (no `0`, no `-8000`). Verify with tests on the refresh, on a change and on the reset to `-8000` with an unknown temperature: no service call.
 - [x] 1.6 Never write `-8000`: skip the write when the scaled value is below `-7999`, write `-7999` at the lower bound. Verify with tests on -85.0 °C (no write), -79.99 °C (`-7999`), and a check over a range of temperatures that no written value is `-8000` or outside `-7999`..`3500`.
-- [x] 1.7 Raise the repair `sync_device_internal_temp` when the synchronization is on. Verify in the same file.
+- [x] 1.7 Raise the repair `sync_device_internal_temp` when the synchronization is on, without pausing the writes of the quirk (the user must disable the synchronization). Verify in the same file.
 - [x] 1.8 Check that no service call touches the position, the setpoint or the HVAC mode. Verify in the same file.
 
 - [x] 1.9 Write once at startup when the room temperature is known, and nothing at startup when it is unknown or unavailable (no `0`, no `-8000`). Verify in `tests/quirks/test_danfoss_ally.py`: a known temperature gives one write at start and none before the refresh, an unknown one gives no write at start, then a write when the temperature becomes known.
+- [x] 1.10 Skip the write while the external sensor entity is missing or `unavailable` (Home Assistant drops the call silently), keep the value to write unchanged, and write it at the next trigger or when the entity is available again. An `unknown` state is written. Verify in `tests/quirks/test_danfoss_ally.py`: unavailable at startup, at a change and at a refresh gives no service call, and the value is written once the entity is back or at the next trigger; no state gives no call; a valve back with nothing to write gives no call; `unknown` is written.
+- [x] 1.11 Document the 5 minutes as the Room Sensor Mode figure (`radiator_covered` is not read), and the retry of a failed write. Verify with `test_changes_are_written_every_5_minutes_at_most` and `test_a_failed_write_is_retried_after_the_delay`.
 
 ## 2. Texts
 
