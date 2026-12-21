@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Added
+- The manifest lists the category `climate.thermostats_heating`, see issue #35. This removes the warning "The integration manifest has no categories" of the `hacs` job of the CI.
+
 ## [0.4.0-beta3]
 A quirk for the Danfoss Ally valve, a fix for the Moes BRT-100-TRV and the Tuya TV02 with Versatile Thermostat 12.1.1, and a warning for the Sonoff TRVZB device temperature synchronization.
 
