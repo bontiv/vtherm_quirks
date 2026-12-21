@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pytest
@@ -658,8 +659,8 @@ async def test_no_fallback_without_a_setpoint_sent(hass: HomeAssistant) -> None:
     assert sim.calls == []
 
 
-async def test_old_tracking_attribute_is_ignored(hass: HomeAssistant) -> None:
-    """Issue 14: the attribute removed in VTherm 12.1.1 is not read, even when a core still publishes it."""
+async def test_legacy_attribute_used_without_diagnostics(hass: HomeAssistant) -> None:
+    """A core older than VTherm 12.1.1 publishes the setpoint in an attribute: it is confirmed (issue 14)."""
     hass.states.async_set(
         VTHERM_ENTITY_ID,
         "heat",
@@ -671,7 +672,22 @@ async def test_old_tracking_attribute_is_ignored(hass: HomeAssistant) -> None:
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "heat", None)
     await flush()
     await advance(hass, DELAY)
+    assert sim.kinds("temperature") == [21.0]
+
+
+async def test_no_source_warns_once(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    """No diagnostics and no legacy attribute: nothing is confirmed, one warning only."""
+    hass.states.async_set(VTHERM_ENTITY_ID, "heat", {})
+    quirk, sim, _, _ = make_quirk(hass)
+    sim.set("manual", temperature=18.0)
+    with caplog.at_level(logging.WARNING):
+        await quirk.async_start()
+        for temperature in (19.0, 20.0, 21.0):
+            hass.states.async_set(VTHERM_ENTITY_ID, "heat", {"temperature": temperature})
+            await flush()
+        await advance(hass, DELAY)
     assert sim.calls == []
+    assert len([r for r in caplog.records if "No setpoint sent by VTherm" in r.getMessage()]) == 1
 
 
 async def test_diagnostics_of_another_underlying_are_ignored(hass: HomeAssistant) -> None:

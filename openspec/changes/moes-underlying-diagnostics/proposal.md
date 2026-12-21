@@ -8,9 +8,9 @@ The `moes_brt100` quirk confirms the setpoints that VTherm writes to the valve. 
 
 ## What Changes
 
-- Read the setpoint last sent to the valve from `runtime.underlying_diagnostics`, not from the state attribute.
-- Use it in `moes_brt100` and in `tuya_tv02`, through one shared helper.
-- Without the capability (older core), nothing is confirmed in `moes_brt100`, as when the attribute was missing today. `tuya_tv02` keeps its fallback to the target temperature.
+- Read the setpoint last sent to the valve from `runtime.underlying_diagnostics` first. When the runtime has no entry for the valve, fall back to the legacy attribute `underlying_temperature_tracking` of the VTherm state (`.get("last_sent_temperature")`), which a core older than VTherm 12.1.1 still publishes. When neither has it, the setpoint is unknown (`None`) and a warning is logged once.
+- Use it in `moes_brt100` and in `tuya_tv02`, through one shared method of the base quirk.
+- With no source at all, nothing is confirmed in `moes_brt100`. `tuya_tv02` keeps its fallback to the target temperature.
 - Update the docs of both quirks and the tests.
 
 ## Capabilities
@@ -22,8 +22,8 @@ The `moes_brt100` quirk confirms the setpoints that VTherm writes to the valve. 
 
 ## Impact
 
-- `custom_components/vtherm_quirks/quirks/base.py`: new helper.
+- `custom_components/vtherm_quirks/quirks/base.py`: new helper and `BaseQuirk.last_sent_temperature`.
 - `custom_components/vtherm_quirks/quirks/moes_brt100.py`, `tuya_tv02.py`.
 - `tests/common.py`, `tests/quirks/test_moes_brt100.py`, `tests/quirks/test_tuya_tv02.py`.
 - `docs/quirks/moes_brt100.md`, `docs/quirks/tuya_tv02.md`, `CHANGELOG.md`.
-- No new dependency. The minimum `vtherm_api` in the manifest does not change: an older core only loses the confirmation.
+- No new dependency. The minimum `vtherm_api` in the manifest does not change: an older core keeps working through the legacy attribute.

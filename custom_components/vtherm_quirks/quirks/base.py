@@ -91,16 +91,28 @@ def to_float(value: Any) -> float | None:
         return None
 
 
-def last_sent_temperature(runtime: Any, entity_id: str) -> float | None:
-    """Setpoint VTherm last sent to ``entity_id``, read in ``underlying_diagnostics`` of the runtime.
+def find_last_sent_temperature(
+    hass: HomeAssistant, runtime: Any, entity_id: str
+) -> tuple[bool, float | None]:
+    """Look for the setpoint VTherm last sent to ``entity_id``. Return ``(found, value)``.
 
-    None when the runtime has no ``underlying_diagnostics`` (a core older than vtherm_api 0.14.1), no entry for
-    the entity, or no value.
+    Order: (1) the entry of the entity in ``underlying_diagnostics`` of the runtime (``vtherm_api`` 0.14.1 or
+    later); (2) the legacy attribute ``vtherm_over_climate.underlying_temperature_tracking.underlyings.<entity>``
+    of the VTherm state, still published by a core older than VTherm 12.1.1. ``found`` is False when neither has an
+    entry for the entity. An entry without a usable value gives ``(True, None)``.
     """
     for state in getattr(runtime, "underlying_diagnostics", None) or ():
         if getattr(state, "entity_id", None) == entity_id:
-            return to_float(getattr(state, "last_sent_temperature", None))
-    return None
+            return True, to_float(getattr(state, "last_sent_temperature", None))
+    vtherm_entity_id = getattr(runtime, "entity_id", None)
+    vtherm_state = hass.states.get(vtherm_entity_id) if vtherm_entity_id else None
+    data = None if vtherm_state is None else vtherm_state.attributes.get("vtherm_over_climate")
+    tracking = data.get("underlying_temperature_tracking") if isinstance(data, dict) else None
+    underlyings = tracking.get("underlyings") if isinstance(tracking, dict) else None
+    mine = underlyings.get(entity_id) if isinstance(underlyings, dict) else None
+    if isinstance(mine, dict):
+        return True, to_float(mine.get("last_sent_temperature"))
+    return False, None
 
 
 def clamp_temperature(
@@ -228,8 +240,24 @@ class BaseQuirk:
             {"underlying": underlying_entity_id},
         )
         self._started = False
+        self._warned_no_last_sent = False
         self._unsubs: list[Callable[[], None]] = []
         self._tasks: set[asyncio.Task] = set()
+
+    def last_sent_temperature(self) -> float | None:
+        """Setpoint VTherm last sent to the underlying, None when unknown.
+
+        See :func:`find_last_sent_temperature`. When no source knows the underlying, it logs a warning once
+        per quirk instance, not on every state change.
+        """
+        found, value = find_last_sent_temperature(self.hass, self.runtime, self.underlying_entity_id)
+        if not found and not self._warned_no_last_sent:
+            self._warned_no_last_sent = True
+            self.log.warning(
+                "No setpoint sent by VTherm found: neither underlying_diagnostics (vtherm_api 0.14.1 or later) "
+                "nor the attribute underlying_temperature_tracking (Versatile Thermostat before 12.1.1)"
+            )
+        return value
 
     @property
     def is_configured(self) -> bool:

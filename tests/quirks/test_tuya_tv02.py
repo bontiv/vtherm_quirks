@@ -347,6 +347,24 @@ async def test_restore_prefers_the_setpoint_sent_to_the_target(hass: HomeAssista
     assert sim.temperatures_sent() == [19.5]
 
 
+async def test_restore_uses_the_legacy_attribute_without_diagnostics(hass: HomeAssistant) -> None:
+    """A core older than VTherm 12.1.1 publishes the setpoint in an attribute: it wins over the target."""
+    hass.states.async_set(
+        VTHERM_ENTITY_ID,
+        "heat",
+        {"vtherm_over_climate": {"underlying_temperature_tracking": {"underlyings": {CLIMATE: {"last_sent_temperature": 19.5}}}}},
+    )
+    quirk, sim, _, runtime = make_quirk(hass)
+    runtime.target_temperature = 22.0
+    sim.set("manual", temperature=19.5)
+    await quirk.async_start()
+    sim.set("auto", temperature=17.0)
+    await flush()
+    sim.set("manual", temperature=17.0)
+    await flush()
+    assert sim.temperatures_sent() == [19.5]
+
+
 async def test_restore_from_the_hook(hass: HomeAssistant) -> None:
     set_vtherm(hass, last_sent=19.5)
     quirk, sim, _, _ = make_quirk(hass)

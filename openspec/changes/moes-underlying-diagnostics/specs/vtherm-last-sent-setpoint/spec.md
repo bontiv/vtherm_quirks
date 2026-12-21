@@ -5,8 +5,8 @@ Give the quirks one public source for the setpoint VTherm last sent to an underl
 
 ## ADDED Requirements
 
-### Requirement: Last sent setpoint from the runtime
-A quirk SHALL read the setpoint VTherm last sent to its underlying from `underlying_diagnostics` of the runtime, in the entry whose `entity_id` is the underlying of the quirk, field `last_sent_temperature`. It SHALL NOT read the attribute `underlying_temperature_tracking` of the VTherm entity. When the runtime has no `underlying_diagnostics`, has no entry for the underlying, or the field is `None`, the quirk SHALL treat the setpoint as unknown.
+### Requirement: Last sent setpoint from the runtime, then the legacy attribute
+A quirk SHALL read the setpoint VTherm last sent to its underlying from `underlying_diagnostics` of the runtime. When that entry is missing, it SHALL read `underlying_temperature_tracking.underlyings.<entity_id>.last_sent_temperature` in the VTherm entity attribute `vtherm_over_climate`. When neither has an entry, the setpoint SHALL be unknown (`None`) and the quirk SHALL log one warning per thermostat and underlying.
 
 #### Scenario: Setpoint sent by VTherm
 - **WHEN** `underlying_diagnostics` holds an entry for the valve with `last_sent_temperature` 19.0
@@ -16,12 +16,25 @@ A quirk SHALL read the setpoint VTherm last sent to its underlying from `underly
 - **WHEN** the state of the VTherm entity changes and `last_sent_temperature` of the valve is different from the last one seen
 - **THEN** `moes_brt100` starts the confirmation of the new setpoint
 
-#### Scenario: Core without the capability
-- **WHEN** the runtime has no `underlying_diagnostics`
-- **THEN** `moes_brt100` confirms the setpoint of VTherm never, still confirms its own off setpoint, and never uses the target of VTherm
+#### Scenario: Diagnostics win over the legacy attribute
+- **WHEN** `underlying_diagnostics` holds an entry for the valve with `last_sent_temperature` 19.5 and the legacy attribute says 21.0
+- **THEN** the setpoint of the valve is 19.5
+
+#### Scenario: Core without the capability, legacy attribute
+- **WHEN** the runtime has no `underlying_diagnostics` (or no entry for the valve) and the legacy attribute holds `last_sent_temperature` 21.0 for the valve
+- **THEN** the setpoint of the valve is 21.0 and no warning is logged
+
+#### Scenario: No source
+- **WHEN** the runtime has no entry for the valve and the legacy attribute is missing or has no entry for the valve
+- **THEN** the setpoint is unknown, `moes_brt100` confirms the setpoint of VTherm never, still confirms its own off setpoint, and never uses the target of VTherm
+- **AND** one warning is logged, and not another one on the next state changes of VTherm
+
+#### Scenario: Bad value
+- **WHEN** the entry of the valve has `last_sent_temperature` `None` or a string that is not a number
+- **THEN** the setpoint is unknown, a numeric string is converted, no warning is logged, and the next source is not read
 
 #### Scenario: Entry of another underlying
-- **WHEN** `underlying_diagnostics` holds only entries for other entities
+- **WHEN** `underlying_diagnostics` holds only entries for other entities and the legacy attribute has none for the valve
 - **THEN** the setpoint of the valve is unknown
 
 #### Scenario: Tuya TV02 with the capability

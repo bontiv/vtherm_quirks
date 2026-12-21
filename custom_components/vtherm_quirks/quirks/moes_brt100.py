@@ -37,7 +37,7 @@ from homeassistant.helpers.selector import (
 from ..const import SCOPE_OVER_CLIMATE, UNDERLYING_CLIMATE
 from ._tuya_preset import TuyaPresetQuirk
 from ._zigbee_roles import is_z2m
-from .base import QuirkIssue, clamp_temperature, last_sent_temperature, to_float
+from .base import QuirkIssue, clamp_temperature, to_float
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceEntry
@@ -146,11 +146,11 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
 
     # -- setpoint of VTherm --------------------------------------------
     def _last_sent(self) -> float | None:
-        """Setpoint VTherm last sent to this valve, read in ``underlying_diagnostics`` of its runtime.
+        """Setpoint VTherm last sent to this valve: ``underlying_diagnostics`` of its runtime, else the legacy attribute.
 
-        Without it (a core older than vtherm_api 0.14.1), nothing is confirmed.
+        Without either (a warning is logged once), nothing is confirmed.
         """
-        return last_sent_temperature(self.runtime, self.underlying_entity_id)
+        return self.last_sent_temperature()
 
     def _expected_setpoint(self) -> float | None:
         """Setpoint the valve must report: the off setpoint, or the one VTherm sent.
