@@ -42,6 +42,17 @@ The quirk SHALL NOT write the external sensor entity of the valve when the curre
 - **WHEN** the refresh delay ends and the current room temperature of VTherm is unknown or unavailable
 - **THEN** the quirk writes nothing, and writes again at the next refresh or change once the temperature is known
 
+### Requirement: Write at startup
+The quirk SHALL write the scaled room temperature once when it starts, only when the current room temperature of the VTherm is known. When the temperature is unknown or unavailable at startup, the quirk SHALL write nothing at startup, and the refresh and change rules apply later. The startup write SHALL follow the same bounds as every other write.
+
+#### Scenario: Temperature available at start
+- **WHEN** the quirk starts and the room temperature of VTherm is 21.0 °C
+- **THEN** the quirk writes `2100` once, without waiting for a change or for the refresh delay
+
+#### Scenario: Temperature unavailable at start
+- **WHEN** the quirk starts and the room temperature of VTherm is unknown or unavailable
+- **THEN** the quirk writes nothing at startup, not `0` and not `-8000`, and writes once the temperature is known, at the next change or refresh
+
 ### Requirement: Never disable the external sensor
 The value `-8000` means "disabled" for the valve. The quirk SHALL NOT write `-8000` itself. A room temperature whose scaled value is below `-7999` SHALL NOT be written: the quirk skips that write, because such a reading is a sensor fault and a clamped value would make the valve regulate on false data. The valve then falls back to its own sensor when it forgets the value.
 

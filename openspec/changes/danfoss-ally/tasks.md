@@ -11,6 +11,8 @@
 - [x] 1.7 Raise the repair `sync_device_internal_temp` when the synchronization is on. Verify in the same file.
 - [x] 1.8 Check that no service call touches the position, the setpoint or the HVAC mode. Verify in the same file.
 
+- [x] 1.9 Write once at startup when the room temperature is known, and nothing at startup when it is unknown or unavailable (no `0`, no `-8000`). Verify in `tests/quirks/test_danfoss_ally.py`: a known temperature gives one write at start and none before the refresh, an unknown one gives no write at start, then a write when the temperature becomes known.
+
 ## 2. Texts
 
 - [x] 2.1 Add the translations in `translations/en.json`, `fr.json` and `de.json`. Verify with the existing config flow tests.

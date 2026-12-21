@@ -280,6 +280,19 @@ async def test_writes_again_once_the_temperature_is_known(hass: HomeAssistant) -
     await quirk.async_stop()
 
 
+async def test_startup_writes_once_when_the_temperature_is_known(hass: HomeAssistant) -> None:
+    sim = AllySim(hass)
+    runtime = FakeRuntime(hass, vtherm_entry_infos())
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, DanfossAllyQuirk.resolve_options({}))
+    await quirk.async_start()
+    await flush()
+    assert sim.writes == [2100]  # at start, without waiting for a change
+    await advance(hass, REFRESH_INTERVAL - 1)
+    assert sim.writes == [2100]  # and only once before the refresh
+    await quirk.async_stop()
+
+
 async def test_unknown_at_start_then_known(hass: HomeAssistant) -> None:
     quirk, sim, runtime = await make_quirk(hass, None)
     assert sim.writes == []

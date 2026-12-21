@@ -27,7 +27,7 @@ The thermostat type is `over_climate`.
 - **Bounds.** The value never goes above `3500` (35 °C: 36 °C gives `3500`). `-8000` disables the external sensor of the valve, so the quirk never writes it. A temperature that scales below `-7999` (under -79.99 °C) is a sensor fault: the quirk writes nothing, so that the valve falls back to its own sensor when it forgets the old value. -79.99 °C gives `-7999`.
 - **Unknown temperature.** When the room temperature is unknown or unavailable, nothing is written, neither `0` nor `-8000`. The quirk writes again at the next change or refresh once the temperature is known.
 - **When.**
-  - once when the quirk starts;
+  - once when the quirk starts, if the room temperature is known;
   - every 25 minutes, so before the valve forgets the value;
   - when the temperature changed by 0.1 °C or more since the last write, and at least 5 minutes after the last write (Danfoss advises one write per 5 minutes or per 0.1 °C at most). A change that comes sooner waits for the end of the 5 minutes, and the temperature at that time is written;
   - when the valve reports the external sensor as `-8000` (it forgot the value): the quirk writes the current temperature at once.
