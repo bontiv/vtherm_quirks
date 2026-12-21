@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, ClassVar
 from homeassistant.core import Event, callback
 from homeassistant.helpers.event import EventStateChangedData, async_call_later, async_track_state_change_event
 
-from ..const import SCOPE_OVER_CLIMATE, UNDERLYING_CLIMATE, VT_CONF_SYNC_DEVICE_INTERNAL_TEMP
+from ..const import SCOPE_OVER_CLIMATE, STATE_UNAVAILABLE, UNDERLYING_CLIMATE, VT_CONF_SYNC_DEVICE_INTERNAL_TEMP
 from ._zigbee_roles import RoleSpec, discover_role_entities, is_z2m
 from .base import BaseQuirk, EntityRole, QuirkIssue, to_float
 
@@ -160,6 +160,13 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         entity_id = self.entities.get(ROLE_EXTERNAL_SENSOR)
         if self.superseded or not entity_id:
             return
+        # Home Assistant drops an unavailable entity silently in an entity service call (the call
+        # succeeds and sends nothing), so nothing may be marked as written: the value and the due
+        # flag stay as they are, and the next trigger or the recovery of the valve writes again.
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state == STATE_UNAVAILABLE:
+            self.log.debug("%s is unavailable, nothing written", entity_id)
+            return
         if await self.call_service("number", "set_value", {"entity_id": entity_id, "value": value}):
             self._last_value = value
             self._write_due = False
@@ -222,7 +229,11 @@ class DanfossAllyQuirk(BaseQuirk):  # pylint: disable=too-many-instance-attribut
         """The valve reports -8000 (it forgot the value): write the temperature again."""
         new_state = event.data["new_state"]
         old_state = event.data["old_state"]
-        if new_state is None or to_float(new_state.state) != RESET_VALUE:
+        if new_state is None or new_state.state == STATE_UNAVAILABLE:
+            return
+        if to_float(new_state.state) != RESET_VALUE:
+            if old_state is None or old_state.state == STATE_UNAVAILABLE:
+                self._on_change()  # the valve is back: writes a value that was skipped, nothing otherwise
             return
         if old_state is not None and to_float(old_state.state) == RESET_VALUE:
             return

@@ -509,6 +509,86 @@ async def test_a_failed_write_is_retried_after_the_delay(hass: HomeAssistant) ->
     await quirk.async_stop()
 
 
+async def test_an_unavailable_valve_is_not_written_and_is_written_when_back(hass: HomeAssistant) -> None:
+    """Home Assistant drops an unavailable entity silently, so the quirk must not count it as written."""
+    sim = AllySim(hass)
+    hass.states.async_set(EXTERNAL, "unavailable")
+    runtime = FakeRuntime(hass)
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, {})
+    await quirk.async_start()
+    await flush()
+    assert sim.writes == []  # nothing sent at startup
+    hass.states.async_set(EXTERNAL, "-8000")  # back: the write that was skipped is done after the 5 minutes
+    await advance(hass, THROTTLE)
+    assert sim.writes == [2100]
+    await quirk.async_stop()
+
+
+async def test_an_unavailable_valve_does_not_hide_a_change(hass: HomeAssistant) -> None:
+    quirk, sim, runtime = await make_quirk(hass, 21.0)
+    assert sim.writes == [2100]
+    sim.clear()
+    hass.states.async_set(EXTERNAL, "unavailable")
+    set_temperature(hass, runtime, 22.0)
+    await advance(hass, THROTTLE)
+    assert sim.writes == []  # skipped, not marked as written
+    set_temperature(hass, runtime, 22.05)  # still 1 °C from the last value really written
+    await advance(hass, THROTTLE)
+    assert sim.writes == []
+    hass.states.async_set(EXTERNAL, "1800")  # back with an old value
+    await advance(hass, THROTTLE)
+    assert sim.writes == [2205]
+    await quirk.async_stop()
+
+
+async def test_a_valve_back_with_nothing_to_write_is_not_written(hass: HomeAssistant) -> None:
+    quirk, sim, _ = await make_quirk(hass, 21.0)
+    sim.clear()
+    hass.states.async_set(EXTERNAL, "unavailable")
+    hass.states.async_set(EXTERNAL, "2100")
+    await advance(hass, THROTTLE)
+    assert sim.writes == []
+    await quirk.async_stop()
+
+
+async def test_an_unavailable_valve_is_written_again_at_the_refresh(hass: HomeAssistant) -> None:
+    quirk, sim, _ = await make_quirk(hass, 21.0)
+    sim.clear()
+    hass.states.async_set(EXTERNAL, "unavailable")
+    await advance(hass, REFRESH)
+    assert sim.writes == []
+    hass.states.async_set(EXTERNAL, "2100")  # back, and the refresh was skipped
+    await advance(hass, THROTTLE)
+    assert sim.writes == [2100]
+    await quirk.async_stop()
+
+
+async def test_a_valve_with_no_state_is_not_written(hass: HomeAssistant) -> None:
+    sim = AllySim(hass)
+    hass.states.async_remove(EXTERNAL)
+    runtime = FakeRuntime(hass)
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, {})
+    await quirk.async_start()
+    await flush()
+    assert sim.writes == []
+    await quirk.async_stop()
+
+
+async def test_a_valve_with_an_unknown_state_is_written(hass: HomeAssistant) -> None:
+    """Home Assistant calls the service on an unknown entity: only unavailable is dropped."""
+    sim = AllySim(hass)
+    hass.states.async_set(EXTERNAL, "unknown")
+    runtime = FakeRuntime(hass)
+    set_temperature(hass, runtime, 21.0)
+    quirk = DanfossAllyQuirk(hass, runtime, CLIMATE, ENTITIES, {})
+    await quirk.async_start()
+    await flush()
+    assert sim.writes == [2100]
+    await quirk.async_stop()
+
+
 async def test_a_superseded_quirk_writes_nothing(hass: HomeAssistant) -> None:
     quirk, sim, _ = await make_quirk(hass, 21.0, start=False)
     quirk.superseded = True
