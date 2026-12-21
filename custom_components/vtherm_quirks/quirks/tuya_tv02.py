@@ -222,19 +222,9 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
         )
 
     # -- setpoint of VTherm --------------------------------------------
-    def _over_climate_attributes(self) -> dict[str, Any]:
-        """The ``vtherm_over_climate`` attribute of the VTherm (internal, not a contract)."""
-        entity_id = getattr(self.runtime, "entity_id", None)
-        state = self.hass.states.get(entity_id) if entity_id else None
-        data = None if state is None else state.attributes.get("vtherm_over_climate")
-        return data if isinstance(data, dict) else {}
-
     def _expected_setpoint(self) -> float | None:
         """Setpoint VTherm last sent to this valve, or its regulated or target temperature."""
-        tracking = self._over_climate_attributes().get("underlying_temperature_tracking")
-        underlyings = tracking.get("underlyings") if isinstance(tracking, dict) else None
-        mine = underlyings.get(self.underlying_entity_id) if isinstance(underlyings, dict) else None
-        if isinstance(mine, dict) and (sent := to_float(mine.get("last_sent_temperature"))) is not None:
+        if (sent := self.last_sent_temperature()) is not None:
             return sent
         for name in ("regulated_target_temperature", "target_temperature"):
             if (value := to_float(getattr(self.runtime, name, None))) is not None:

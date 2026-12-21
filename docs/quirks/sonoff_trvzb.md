@@ -34,7 +34,7 @@ The two valve entities need the TRVZB firmware 1.1.4 or later.
 - **No closing degree entity**: the quirk manages it.
 - Max opening degree: 99 is recommended. With the exact pair opening 100 / closing 0, some firmwares (1.4.4) leave the TRV idle with the valve closed.
 
-The device temperature synchronization is compatible. VTherm does not switch `temperature_sensor_select` to `remote_temperature`: do it yourself if you synchronize through `external_temperature_input`. The TRV goes back to its built-in sensor after about 2 hours without an update.
+Turn the device temperature synchronization off. The quirk writes the closing degree as 100 - opening after every valve command, so the TRV ends at the same position idle or heating, and `temperature_sensor_select` does not matter. The synchronization only adds Zigbee traffic. The quirk never writes `temperature_sensor_select`. The plugin reports a repair while the synchronization is on.
 
 The plugin reports in the repairs a closing degree entity configured in the VTherm and an opening degree entity that is not the `opening_degree` of the quirk.
 
@@ -79,3 +79,4 @@ There is no slam close, and VTherm writes the valve as usual, when the previous 
 - The valve still does not close: increase the pre-opening duration.
 - The radiator heats briefly when the valve closes: during the pre-opening, VTherm sees an open valve. With a central boiler, the boiler may start for a few seconds.
 - Nothing happens: check the logs of `custom_components.vtherm_quirks` and that both valve entities exist and are enabled.
+- A repair says the device temperature synchronization is not needed: turn it off in the VTherm. It does not change the valve position (closing degree = 100 - opening), it only sends Zigbee packets.

@@ -201,6 +201,10 @@
       "title": "Device temperature synchronization enabled",
       "description": "{name}: the quirk {quirk} on {underlying} needs the device temperature synchronization disabled in the thermostat, because it uses the external temperature of the device."
     },
+    "sync_device_internal_temp_unneeded": {
+      "title": "Device temperature synchronization is not needed",
+      "description": "{name}: the quirk {quirk} on {underlying} sets the closing degree to 100 minus the opening degree after every valve command, so the temperature sensor of the device does not change the valve position. The device temperature synchronization only adds Zigbee traffic: turn it off in the thermostat."
+    },
     "closing_entity_configured": {
       "title": "Closing degree entity configured",
       "description": "{name}: {entity} is configured as closing degree entity. With the quirk {quirk} on {underlying}, remove it: the quirk manages this entity itself."

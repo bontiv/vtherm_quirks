@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pytest
@@ -23,7 +24,7 @@ from custom_components.vtherm_quirks.quirks.moes_brt100 import (
 from custom_components.vtherm_quirks.quirks.moes_trv601 import MoesTrv601Quirk
 from custom_components.vtherm_quirks.quirks.tuya_tv02 import TuyaTv02Quirk
 
-from ..common import CLIMATE, VTHERM_ENTITY_ID, FakeRuntime, advance, flush, vtherm_entry_infos
+from ..common import CLIMATE, LAST_SENT_KEY, VTHERM_ENTITY_ID, FakeRuntime, advance, flush, vtherm_entry_infos
 
 # Presets of the climate entity of the valve under Zigbee2MQTT.
 PRESETS = ["none", "programming", "manual", "temporary_manual", "holiday"]
@@ -100,18 +101,13 @@ def make_quirk(
 
 
 def set_vtherm(hass: HomeAssistant, last_sent: float | None = 19.0, mode: str = "heat") -> None:
-    """Publish the VTherm state with its over_climate attributes."""
-    hass.states.async_set(
-        VTHERM_ENTITY_ID,
-        mode,
-        {
-            "vtherm_over_climate": {
-                "underlying_temperature_tracking": {
-                    "underlyings": {CLIMATE: {"last_sent_temperature": last_sent}}
-                },
-            }
-        },
-    )
+    """Publish the setpoint VTherm sent to the valve (``underlying_diagnostics``), then its state.
+
+    The state carries the setpoint in its attribute ``temperature`` so that it changes with it and fires an event, as the
+    state of VTherm does when its setpoint changes.
+    """
+    hass.data.setdefault(LAST_SENT_KEY, {})[CLIMATE] = last_sent
+    hass.states.async_set(VTHERM_ENTITY_ID, mode, {"temperature": last_sent})
 
 
 def make_device(
@@ -650,11 +646,55 @@ async def test_repair_cleared_by_a_new_write(hass: HomeAssistant) -> None:
     assert quirk.check_configuration() == []
 
 
-async def test_no_fallback_without_the_vtherm_attribute(hass: HomeAssistant) -> None:
-    """Without vtherm_over_climate the target of VTherm is not used: nothing is written."""
+async def test_no_fallback_without_a_setpoint_sent(hass: HomeAssistant) -> None:
+    """Without a setpoint sent by VTherm its target is not used: nothing is written."""
     quirk, sim, _, runtime = make_quirk(hass)
     runtime.target_temperature = 21.0
     runtime.regulated_target_temperature = 21.0
+    sim.set("manual", temperature=18.0)
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "heat", None)
+    await flush()
+    await advance(hass, DELAY)
+    assert sim.calls == []
+
+
+async def test_legacy_attribute_used_without_diagnostics(hass: HomeAssistant) -> None:
+    """A core older than VTherm 12.1.1 publishes the setpoint in an attribute: it is confirmed (issue 14)."""
+    hass.states.async_set(
+        VTHERM_ENTITY_ID,
+        "heat",
+        {"vtherm_over_climate": {"underlying_temperature_tracking": {"underlyings": {CLIMATE: {"last_sent_temperature": 21.0}}}}},
+    )
+    quirk, sim, _, _ = make_quirk(hass)
+    sim.set("manual", temperature=18.0)
+    await quirk.async_start()
+    await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "heat", None)
+    await flush()
+    await advance(hass, DELAY)
+    assert sim.kinds("temperature") == [21.0]
+
+
+async def test_no_source_warns_once(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
+    """No diagnostics and no legacy attribute: nothing is confirmed, one warning only."""
+    hass.states.async_set(VTHERM_ENTITY_ID, "heat", {})
+    quirk, sim, _, _ = make_quirk(hass)
+    sim.set("manual", temperature=18.0)
+    with caplog.at_level(logging.WARNING):
+        await quirk.async_start()
+        for temperature in (19.0, 20.0, 21.0):
+            hass.states.async_set(VTHERM_ENTITY_ID, "heat", {"temperature": temperature})
+            await flush()
+        await advance(hass, DELAY)
+    assert sim.calls == []
+    assert len([r for r in caplog.records if "No setpoint sent by VTherm" in r.getMessage()]) == 1
+
+
+async def test_diagnostics_of_another_underlying_are_ignored(hass: HomeAssistant) -> None:
+    """The setpoint sent to another underlying of the VTherm is not the one of this valve."""
+    hass.data[LAST_SENT_KEY] = {"climate.other": 21.0}
+    hass.states.async_set(VTHERM_ENTITY_ID, "heat", {})
+    quirk, sim, _, _ = make_quirk(hass)
     sim.set("manual", temperature=18.0)
     await quirk.async_start()
     await quirk.async_before_underlying_hvac_mode(CLIMATE, "heat", "heat", None)

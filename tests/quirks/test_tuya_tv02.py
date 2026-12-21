@@ -23,6 +23,7 @@ from ..common import (
     CLIMATE,
     VTHERM_ENTITY_ID,
     VTHERM_ENTRY_ID,
+    LAST_SENT_KEY,
     FakeRuntime,
     flush,
     vtherm_entry_infos,
@@ -107,18 +108,10 @@ def make_quirk(
 
 
 def set_vtherm(hass: HomeAssistant, last_sent: float | None = 19.5, follow: bool = False) -> None:
-    """Publish the VTherm state with its over_climate attributes."""
+    """Publish the setpoint VTherm sent to the valve (``underlying_diagnostics``), then its state."""
+    hass.data.setdefault(LAST_SENT_KEY, {})[CLIMATE] = last_sent
     hass.states.async_set(
-        VTHERM_ENTITY_ID,
-        "heat",
-        {
-            "vtherm_over_climate": {
-                "follow_underlying_temp_change": follow,
-                "underlying_temperature_tracking": {
-                    "underlyings": {CLIMATE: {"last_sent_temperature": last_sent}}
-                },
-            }
-        },
+        VTHERM_ENTITY_ID, "heat", {"vtherm_over_climate": {"follow_underlying_temp_change": follow}}
     )
 
 
@@ -335,6 +328,38 @@ async def test_restore_setpoint_after_schedule(hass: HomeAssistant) -> None:
     sim.set("manual", temperature=17.0)
     await flush()
     assert sim.calls == [("preset", "manual"), ("temperature", 19.5)]
+    sim.set("manual", temperature=17.0)
+    await flush()
+    assert sim.temperatures_sent() == [19.5]
+
+
+async def test_restore_prefers_the_setpoint_sent_to_the_target(hass: HomeAssistant) -> None:
+    """The setpoint in underlying_diagnostics wins over the target of VTherm (issue 14)."""
+    set_vtherm(hass, last_sent=19.5)
+    quirk, sim, _, runtime = make_quirk(hass)
+    runtime.target_temperature = 22.0
+    sim.set("manual", temperature=19.5)
+    await quirk.async_start()
+    sim.set("auto", temperature=17.0)
+    await flush()
+    sim.set("manual", temperature=17.0)
+    await flush()
+    assert sim.temperatures_sent() == [19.5]
+
+
+async def test_restore_uses_the_legacy_attribute_without_diagnostics(hass: HomeAssistant) -> None:
+    """A core older than VTherm 12.1.1 publishes the setpoint in an attribute: it wins over the target."""
+    hass.states.async_set(
+        VTHERM_ENTITY_ID,
+        "heat",
+        {"vtherm_over_climate": {"underlying_temperature_tracking": {"underlyings": {CLIMATE: {"last_sent_temperature": 19.5}}}}},
+    )
+    quirk, sim, _, runtime = make_quirk(hass)
+    runtime.target_temperature = 22.0
+    sim.set("manual", temperature=19.5)
+    await quirk.async_start()
+    sim.set("auto", temperature=17.0)
+    await flush()
     sim.set("manual", temperature=17.0)
     await flush()
     assert sim.temperatures_sent() == [19.5]
