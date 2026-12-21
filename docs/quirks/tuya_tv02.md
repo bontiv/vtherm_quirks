@@ -51,4 +51,4 @@ The only entity is optional: the open window switch of the valve, used to report
 ## Limits
 
 - Not checked on a real valve yet: whether the valve stays in `manual` after a battery change, whether the frost protection or the boost change the published preset.
-- The setpoint written again is read from an internal attribute of VTherm (`vtherm_over_climate`). If a VTherm release changes it, the quirk falls back to the regulated or target temperature of VTherm.
+- The setpoint written again is read from `underlying_diagnostics` of the thermostat (`last_sent_temperature`, `vtherm_api` 0.14.1 or later), else from the attribute `underlying_temperature_tracking` of the VTherm entity (a core older than Versatile Thermostat 12.1.1). If neither has it, a warning is logged once and the quirk falls back to the regulated or target temperature of VTherm.

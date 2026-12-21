@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Fixed
+- Moes BRT-100-TRV, see issue #14: the quirk confirmed no setpoint with Versatile Thermostat 12.1.1, which no longer publishes the attribute `underlying_temperature_tracking`. The quirks `moes_brt100` and `tuya_tv02` now read the setpoint last sent in `underlying_diagnostics` of the thermostat (`vtherm_api` 0.14.1 or later). Without it they still read the old attribute, which older cores publish. If neither has it, the setpoint is unknown and a warning is logged once.
+
 ## [0.4.0-beta2]
 The first beta with a UI plugin for `vtherm_dashboard` 0.4, a `Dashboard integration` service, and a quirk for the Moes BRT-100-TRV.
 

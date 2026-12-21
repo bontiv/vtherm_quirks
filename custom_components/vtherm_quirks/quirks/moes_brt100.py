@@ -145,22 +145,6 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
         return PRESET_MANUAL
 
     # -- setpoint of VTherm --------------------------------------------
-    def _vtherm_state(self) -> State | None:
-        entity_id = getattr(self.runtime, "entity_id", None)
-        return self.hass.states.get(entity_id) if entity_id else None
-
-    def _last_sent(self, state: State | None) -> float | None:
-        """Setpoint VTherm last sent to this valve, read in its state.
-
-        It comes from the ``vtherm_over_climate`` attribute of VTherm, an
-        internal attribute and not a contract: without it, nothing is confirmed.
-        """
-        data = None if state is None else state.attributes.get("vtherm_over_climate")
-        tracking = data.get("underlying_temperature_tracking") if isinstance(data, dict) else None
-        underlyings = tracking.get("underlyings") if isinstance(tracking, dict) else None
-        mine = underlyings.get(self.underlying_entity_id) if isinstance(underlyings, dict) else None
-        return to_float(mine.get("last_sent_temperature")) if isinstance(mine, dict) else None
-
     def _expected_setpoint(self) -> float | None:
         """Setpoint the valve must report: the off setpoint, or the one VTherm sent.
 
@@ -169,7 +153,7 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
         """
         if self._expected_fixed is not None:
             return self._expected_fixed
-        return self._last_sent(self._vtherm_state())
+        return self.last_sent_temperature()
 
     def _reported(self, expected: float, state: State | None = None) -> bool:
         """True when the valve reports ``expected``, within half of its step (inclusive)."""
@@ -269,16 +253,16 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
             return
         entity_id = getattr(self.runtime, "entity_id", None)
         if entity_id:
-            self._last_sent_seen = self._last_sent(self.hass.states.get(entity_id))
+            self._last_sent_seen = self.last_sent_temperature()
             self._unsubs.append(
                 async_track_state_change_event(self.hass, [entity_id], self._on_vtherm_event)
             )
         await super().async_start()
 
     @callback
-    def _on_vtherm_event(self, event: Event[EventStateChangedData]) -> None:
+    def _on_vtherm_event(self, _event: Event[EventStateChangedData]) -> None:
         """A new setpoint sent by VTherm is a pending write."""
-        sent = self._last_sent(event.data["new_state"])
+        sent = self.last_sent_temperature()
         if sent is None or sent == self._last_sent_seen:
             return
         self._last_sent_seen = sent
