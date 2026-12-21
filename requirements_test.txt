@@ -1,5 +1,7 @@
 # Tests run against Home Assistant through pytest-homeassistant.
 # vtherm_api 0.13.1 or later is required (underlying hooks and before-write contracts).
-pytest-homeassistant
+# The bluetooth extra pins habluetooth to the version Home Assistant tests against. Without it habluetooth floats, and
+# habluetooth 10 removed recover_adapter, which the pytest-homeassistant plugin patches in every test.
+pytest-homeassistant[bluetooth]
 pytest-timeout
 vtherm_api>=0.13.1
