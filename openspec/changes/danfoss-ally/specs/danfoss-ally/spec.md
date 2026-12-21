@@ -6,18 +6,22 @@ Let VTherm give the room temperature to a Danfoss Ally radiator valve in the uni
 ## ADDED Requirements
 
 ### Requirement: Detection of the valve
-The quirk SHALL be offered for a Zigbee2MQTT device whose model or model id is `Ally`, and SHALL NOT be offered for a device of another integration or another model.
+The quirk SHALL be offered for a Zigbee2MQTT device whose model is `014G2461` (Danfoss Ally thermostat), `014G2463` (Danfoss white-label) or `701721` (Popp), or whose Zigbee model id is `eTRV0100`, `eTRV0101`, `eTRV0103`, `eT093WRO` or `eT093WRG`. The comparison SHALL ignore case, and a model written as `<description> (<model>)` SHALL match too. The quirk SHALL NOT be offered for a device of another integration or another model.
 
-#### Scenario: Ally under Zigbee2MQTT
-- **WHEN** a Zigbee2MQTT device has the model or model id `Ally`
+#### Scenario: Ally under Zigbee2MQTT by model id
+- **WHEN** a Zigbee2MQTT device has the model id `eTRV0100`, `eTRV0101`, `eTRV0103`, `eT093WRO` or `eT093WRG`
+- **THEN** the quirk is offered for its climate entity
+
+#### Scenario: Ally under Zigbee2MQTT by model
+- **WHEN** a Zigbee2MQTT device has the model `014G2461`, `014G2463` or `701721`
 - **THEN** the quirk is offered for its climate entity
 
 #### Scenario: Other device
-- **WHEN** a ZHA device or another Danfoss model is checked
+- **WHEN** a ZHA device, a device with another model and model id, or a device whose model is only named `Ally` is checked
 - **THEN** the quirk is not offered
 
 ### Requirement: Scaled external temperature
-The quirk SHALL write the room temperature of VTherm to the external sensor entity of the valve in hundredths of a degree, rounded to an integer.
+The quirk SHALL write the current room temperature of the VTherm (the value `current_temperature` of the thermostat runtime, not the setpoint and not the `local_temperature` of the valve) to the external sensor entity of the valve in hundredths of a degree, rounded to an integer. The written value SHALL stay within `-7999` to `3500`.
 
 #### Scenario: Room at 21 degrees
 - **WHEN** the room temperature of VTherm is 21.0 °C
@@ -26,6 +30,28 @@ The quirk SHALL write the room temperature of VTherm to the external sensor enti
 #### Scenario: Room at 21.34 degrees
 - **WHEN** the room temperature of VTherm is 21.34 °C
 - **THEN** the quirk writes `2134`
+
+#### Scenario: Room above the upper limit
+- **WHEN** the room temperature of VTherm is 36.0 °C
+- **THEN** the quirk writes `3500`
+
+### Requirement: Unknown room temperature
+The quirk SHALL NOT write the external sensor entity of the valve when the current room temperature of the VTherm is unknown or unavailable. It SHALL NOT write `-8000` or `0` in its place.
+
+#### Scenario: Temperature unknown at a refresh
+- **WHEN** the refresh delay ends and the current room temperature of VTherm is unknown or unavailable
+- **THEN** the quirk writes nothing, and writes again at the next refresh or change once the temperature is known
+
+### Requirement: Never disable the external sensor
+The value `-8000` means "disabled" for the valve. The quirk SHALL NOT write `-8000` itself. A room temperature whose scaled value is below `-7999` SHALL NOT be written: the quirk skips that write, because such a reading is a sensor fault and a clamped value would make the valve regulate on false data. The valve then falls back to its own sensor when it forgets the value.
+
+#### Scenario: Value below the lower bound
+- **WHEN** the room temperature of VTherm is -85.0 °C, which scales to `-8500`
+- **THEN** the quirk writes nothing
+
+#### Scenario: Value at the lower bound
+- **WHEN** the room temperature of VTherm is -79.99 °C
+- **THEN** the quirk writes `-7999`
 
 ### Requirement: Refresh of the external temperature
 The quirk SHALL write the external temperature again before the valve forgets it, and when the valve reports it reset to `-8000`.
@@ -36,7 +62,7 @@ The quirk SHALL write the external temperature again before the valve forgets it
 
 #### Scenario: Valve resets the value
 - **WHEN** the valve reports the external sensor as `-8000`
-- **THEN** the quirk writes the current room temperature
+- **THEN** the quirk writes the current room temperature, scaled as above, and writes nothing when that temperature is unknown
 
 ### Requirement: Repair when the synchronization is enabled
 The quirk SHALL raise a repair when the option to synchronize the device internal temperature is enabled in VTherm, and SHALL NOT write the unscaled value itself.
