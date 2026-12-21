@@ -2,6 +2,7 @@
   "domain": "vtherm_quirks",
   "name": "Versatile Thermostat Quirks",
   "after_dependencies": ["versatile_thermostat", "http", "vtherm_dashboard"],
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@bontiv"],
   "config_flow": true,
   "dependencies": [],
