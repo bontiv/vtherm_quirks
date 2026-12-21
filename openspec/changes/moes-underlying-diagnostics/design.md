@@ -2,7 +2,7 @@
 
 ## Context
 
-Before this change, `MoesBrt100Quirk._last_sent` and `TuyaTv02Quirk._expected_setpoint` read `vtherm_over_climate.underlying_temperature_tracking.underlyings.<entity>.last_sent_temperature` from the state of the VTherm entity. The attribute is internal and was removed in VTherm 12.1.1. `vtherm_api` 0.14.1 defines `InterfaceUnderlyingDiagnosticsRuntime.underlying_diagnostics`: a tuple of `UnderlyingDiagnosticState` (frozen copies, read-only) with `entity_id` and `last_sent_temperature`. Contract: `documentation/tech-docs/follow-underlying-plugin-contract.md` of `vtherm_api`.
+Before this change, `MoesBrt100Quirk._expected_setpoint` and `TuyaTv02Quirk._expected_setpoint` read `vtherm_over_climate.underlying_temperature_tracking.underlyings.<entity>.last_sent_temperature` from the state of the VTherm entity. The attribute is internal and was removed in VTherm 12.1.1. `vtherm_api` 0.14.1 defines `InterfaceUnderlyingDiagnosticsRuntime.underlying_diagnostics`: a tuple of `UnderlyingDiagnosticState` (frozen copies, read-only) with `entity_id` and `last_sent_temperature`. Contract: `documentation/tech-docs/follow-underlying-plugin-contract.md` of `vtherm_api`.
 
 ## Decisions
 

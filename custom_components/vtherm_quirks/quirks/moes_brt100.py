@@ -145,13 +145,6 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
         return PRESET_MANUAL
 
     # -- setpoint of VTherm --------------------------------------------
-    def _last_sent(self) -> float | None:
-        """Setpoint VTherm last sent to this valve: ``underlying_diagnostics`` of its runtime, else the legacy attribute.
-
-        Without either (a warning is logged once), nothing is confirmed.
-        """
-        return self.last_sent_temperature()
-
     def _expected_setpoint(self) -> float | None:
         """Setpoint the valve must report: the off setpoint, or the one VTherm sent.
 
@@ -160,7 +153,7 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
         """
         if self._expected_fixed is not None:
             return self._expected_fixed
-        return self._last_sent()
+        return self.last_sent_temperature()
 
     def _reported(self, expected: float, state: State | None = None) -> bool:
         """True when the valve reports ``expected``, within half of its step (inclusive)."""
@@ -260,7 +253,7 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
             return
         entity_id = getattr(self.runtime, "entity_id", None)
         if entity_id:
-            self._last_sent_seen = self._last_sent()
+            self._last_sent_seen = self.last_sent_temperature()
             self._unsubs.append(
                 async_track_state_change_event(self.hass, [entity_id], self._on_vtherm_event)
             )
@@ -269,7 +262,7 @@ class MoesBrt100Quirk(TuyaPresetQuirk):  # pylint: disable=too-many-instance-att
     @callback
     def _on_vtherm_event(self, _event: Event[EventStateChangedData]) -> None:
         """A new setpoint sent by VTherm is a pending write."""
-        sent = self._last_sent()
+        sent = self.last_sent_temperature()
         if sent is None or sent == self._last_sent_seen:
             return
         self._last_sent_seen = sent
