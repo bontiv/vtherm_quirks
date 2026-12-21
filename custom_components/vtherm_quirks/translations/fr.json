@@ -196,6 +196,10 @@
       "title": "Synchronisation de la température de l'appareil activée",
       "description": "{name} : le quirk {quirk} sur {underlying} demande que la synchronisation de la température de l'appareil soit désactivée dans le thermostat, car il utilise la température externe de l'appareil."
     },
+    "sync_device_internal_temp_unneeded": {
+      "title": "La synchronisation de la température de l'appareil est inutile",
+      "description": "{name} : le quirk {quirk} sur {underlying} règle le degré de fermeture à 100 moins le degré d'ouverture après chaque commande de vanne, donc le capteur de température de l'appareil ne change pas la position de la vanne. La synchronisation de la température de l'appareil ajoute seulement du trafic Zigbee : désactivez-la dans le thermostat."
+    },
     "closing_entity_configured": {
       "title": "Entité de degré de fermeture configurée",
       "description": "{name} : {entity} est configurée comme entité de degré de fermeture. Avec le quirk {quirk} sur {underlying}, retirez-la : le quirk gère lui-même cette entité."

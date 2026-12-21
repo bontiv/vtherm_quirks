@@ -8,6 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant.common import MockConfigEntry
 from vtherm_api import ValveCommand, ValveCommandCause, ValveWriteDecision, ValveWriteRequest
 
@@ -569,6 +570,18 @@ async def test_unavailable_entity_no_slam(hass: HomeAssistant) -> None:
 async def test_check_configuration_ok(hass: HomeAssistant) -> None:
     TrvzbSim(hass).setup()
     assert make_quirk(hass).check_configuration() == []
+
+
+async def test_check_configuration_sync_device_temp_unneeded(hass: HomeAssistant) -> None:
+    """The device temperature synchronization is reported as a warning only while on."""
+    quirk = make_quirk(hass, entry_infos=trvzb_infos(sync_device_internal_temp=True))
+    issues = quirk.check_configuration()
+    assert [(i.key, i.severity) for i in issues] == [
+        ("sync_device_internal_temp_unneeded", ir.IssueSeverity.WARNING)
+    ]
+    assert "sync_device_internal_temp_unneeded" not in [
+        i.key for i in make_quirk(hass).check_configuration()
+    ]
 
 
 async def test_check_configuration_opening_mismatch(hass: HomeAssistant) -> None:
