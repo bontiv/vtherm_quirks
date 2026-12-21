@@ -4,12 +4,18 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+## [0.4.0-beta3]
+A quirk for the Danfoss Ally valve, a fix for the Moes BRT-100-TRV and the Tuya TV02 with Versatile Thermostat 12.1.1, and a warning for the Sonoff TRVZB device temperature synchronization.
+
 ### Added
 - Danfoss Ally (Zigbee2MQTT), see issue #25. The quirk `danfoss_ally` writes the room temperature of VTherm to the external sensor of the valve in hundredths of a degree (21.0 °C gives `2100`), refreshes it every 25 minutes, on a change of 0.1 °C (5 minutes apart at least) and when the valve resets it to `-8000`. The 5 minutes is the figure Danfoss gives for Room Sensor Mode; the quirk does not read `radiator_covered`, so with an exposed radiator (Auto Offset Mode, where Danfoss advises 30 minutes) it costs some battery. It writes nothing when the temperature is unknown or when the valve is unavailable, never writes `-8000`, and raises a repair when "synchronize device internal temperature" is on: you must turn that option off, the quirk does not pause its writes while it is on. It never writes the position, the setpoint or the HVAC mode. Not tested on a real valve, see `docs/quirks/danfoss_ally.md`.
 
 ### Fixed
 - Sonoff TRVZB, see issue #21: the docs called the device temperature synchronization "compatible" and asked users to set `temperature_sensor_select` themselves. The quirk writes the closing degree as 100 - opening, so the select does not change the valve position and the synchronization only adds Zigbee traffic. The docs now say to turn it off, and the quirk reports a warning repair `sync_device_internal_temp_unneeded` while it is on. The quirk never writes `temperature_sensor_select`.
 - Moes BRT-100-TRV, see issue #14: the quirk confirmed no setpoint with Versatile Thermostat 12.1.1, which no longer publishes the attribute `underlying_temperature_tracking`. The quirks `moes_brt100` and `tuya_tv02` now read the setpoint last sent in `underlying_diagnostics` of the thermostat (`vtherm_api` 0.14.1 or later). Without it they still read the old attribute, which older cores publish. If neither has it, the setpoint is unknown and a warning is logged once.
+
+### For contributors
+- The CI installs the `bluetooth` extra of `pytest-homeassistant` (`requirements_test.txt`): `habluetooth` 10 removed `recover_adapter`, which the plugin patches in every test.
 
 ## [0.4.0-beta2]
 The first beta with a UI plugin for `vtherm_dashboard` 0.4, a `Dashboard integration` service, and a quirk for the Moes BRT-100-TRV.
