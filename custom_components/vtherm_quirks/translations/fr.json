@@ -29,7 +29,8 @@
           "opening_degree": "Degré d'ouverture de la vanne",
           "closing_degree": "Degré de fermeture de la vanne",
           "trv_mode": "Mode de la TRV",
-          "valve_position": "Position de la vanne (facultatif)"
+          "valve_position": "Position de la vanne (facultatif)",
+          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT : heating_valve_position. ZHA : Valve opening degree. Doit être l'entité d'ouverture du thermostat.",
@@ -41,7 +42,8 @@
           "opening_degree": "Zigbee2MQTT : valve_opening_degree. ZHA : Valve opening degree. Ce doit être l'entité de degré d'ouverture du thermostat.",
           "closing_degree": "Zigbee2MQTT : valve_closing_degree. ZHA : Valve closing degree. Le quirk l'écrit lui-même : ne la configurez pas dans le thermostat.",
           "trv_mode": "Zigbee2MQTT : trv_mode. Le quirk le garde sur 1 avec le contrôle direct de la vanne, sur 2 sinon.",
-          "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat."
+          "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat.",
+          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré."
         }
       },
       "options": {
@@ -107,7 +109,8 @@
           "opening_degree": "Degré d'ouverture de la vanne",
           "closing_degree": "Degré de fermeture de la vanne",
           "trv_mode": "Mode de la TRV",
-          "valve_position": "Position de la vanne (facultatif)"
+          "valve_position": "Position de la vanne (facultatif)",
+          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT : heating_valve_position. ZHA : Valve opening degree. Doit être l'entité d'ouverture du thermostat.",
@@ -119,7 +122,8 @@
           "opening_degree": "Zigbee2MQTT : valve_opening_degree. ZHA : Valve opening degree. Ce doit être l'entité de degré d'ouverture du thermostat.",
           "closing_degree": "Zigbee2MQTT : valve_closing_degree. ZHA : Valve closing degree. Le quirk l'écrit lui-même : ne la configurez pas dans le thermostat.",
           "trv_mode": "Zigbee2MQTT : trv_mode. Le quirk le garde sur 1 avec le contrôle direct de la vanne, sur 2 sinon.",
-          "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat."
+          "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat.",
+          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré."
         }
       },
       "options": {
@@ -169,7 +173,8 @@
         "sonoff_trvzb": "Sonoff TRVZB",
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
         "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)",
-        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)"
+        "honeywell_evohome": "Honeywell Evohome (RAMSES CC)",
+        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)"
       }
     },
     "temperature_source": {
