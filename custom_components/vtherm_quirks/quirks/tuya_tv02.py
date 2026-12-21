@@ -25,7 +25,7 @@ from homeassistant.helpers.selector import BooleanSelector
 from ..const import HVAC_OFF, SCOPE_OVER_CLIMATE, UNDERLYING_CLIMATE
 from ._tuya_preset import TuyaPresetQuirk
 from ._vtherm_settings import follow_underlying_setting
-from .base import EntityRole, QuirkIssue, clamp_temperature, to_float
+from .base import EntityRole, QuirkIssue, clamp_temperature, last_sent_temperature, to_float
 
 if TYPE_CHECKING:
     from homeassistant.helpers.device_registry import DeviceEntry
@@ -222,19 +222,9 @@ class TuyaTv02Quirk(TuyaPresetQuirk):
         )
 
     # -- setpoint of VTherm --------------------------------------------
-    def _over_climate_attributes(self) -> dict[str, Any]:
-        """The ``vtherm_over_climate`` attribute of the VTherm (internal, not a contract)."""
-        entity_id = getattr(self.runtime, "entity_id", None)
-        state = self.hass.states.get(entity_id) if entity_id else None
-        data = None if state is None else state.attributes.get("vtherm_over_climate")
-        return data if isinstance(data, dict) else {}
-
     def _expected_setpoint(self) -> float | None:
         """Setpoint VTherm last sent to this valve, or its regulated or target temperature."""
-        tracking = self._over_climate_attributes().get("underlying_temperature_tracking")
-        underlyings = tracking.get("underlyings") if isinstance(tracking, dict) else None
-        mine = underlyings.get(self.underlying_entity_id) if isinstance(underlyings, dict) else None
-        if isinstance(mine, dict) and (sent := to_float(mine.get("last_sent_temperature"))) is not None:
+        if (sent := last_sent_temperature(self.runtime, self.underlying_entity_id)) is not None:
             return sent
         for name in ("regulated_target_temperature", "target_temperature"):
             if (value := to_float(getattr(self.runtime, name, None))) is not None:

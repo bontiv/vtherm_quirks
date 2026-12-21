@@ -91,6 +91,18 @@ def to_float(value: Any) -> float | None:
         return None
 
 
+def last_sent_temperature(runtime: Any, entity_id: str) -> float | None:
+    """Setpoint VTherm last sent to ``entity_id``, read in ``underlying_diagnostics`` of the runtime.
+
+    None when the runtime has no ``underlying_diagnostics`` (a core older than vtherm_api 0.14.1), no entry for
+    the entity, or no value.
+    """
+    for state in getattr(runtime, "underlying_diagnostics", None) or ():
+        if getattr(state, "entity_id", None) == entity_id:
+            return to_float(getattr(state, "last_sent_temperature", None))
+    return None
+
+
 def clamp_temperature(
     value: float, minimum: float, maximum: float, digits: int = 1
 ) -> float:

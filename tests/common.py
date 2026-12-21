@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, field
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any, ClassVar
 
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -25,6 +26,8 @@ SENSOR_ZHA = "switch.trv_external_temperature_sensor"
 
 VTHERM_ENTRY_ID = "vtherm_salon"
 VTHERM_ENTITY_ID = "climate.salon"
+# Where the tests keep the setpoint VTherm last sent to each underlying (read by FakeRuntime).
+LAST_SENT_KEY = "test_last_sent"
 
 
 def vtherm_entry_infos(**overrides: Any) -> dict[str, Any]:
@@ -58,6 +61,12 @@ class FakeRuntime:
         self.name = name
         self.entity_id = VTHERM_ENTITY_ID
         self.vtherm_hvac_mode: str | None = "heat"
+
+    @property
+    def underlying_diagnostics(self) -> tuple[SimpleNamespace, ...]:
+        """Facts of the underlyings, as ``InterfaceUnderlyingDiagnosticsRuntime`` (vtherm_api 0.14.1) gives them."""
+        sent: dict[str, float | None] = self.hass.data.get(LAST_SENT_KEY, {})
+        return tuple(SimpleNamespace(entity_id=entity, last_sent_temperature=value) for entity, value in sent.items())
 
 
 @dataclass
