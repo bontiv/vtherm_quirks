@@ -196,6 +196,10 @@
       "title": "Temperatursynchronisation des Geräts aktiviert",
       "description": "{name}: Der Quirk {quirk} auf {underlying} benötigt die deaktivierte Temperatursynchronisation des Geräts im Thermostat, da er die externe Temperatur des Geräts verwendet."
     },
+    "sync_device_internal_temp_unneeded": {
+      "title": "Temperatursynchronisation des Geräts nicht nötig",
+      "description": "{name}: Der Quirk {quirk} auf {underlying} setzt nach jedem Ventilbefehl den Schließgrad auf 100 minus den Öffnungsgrad, daher ändert der Temperatursensor des Geräts die Ventilposition nicht. Die Temperatursynchronisation des Geräts erzeugt nur zusätzlichen Zigbee-Verkehr: Deaktivieren Sie sie im Thermostat."
+    },
     "closing_entity_configured": {
       "title": "Schließgrad-Entität konfiguriert",
       "description": "{name}: {entity} ist als Schließgrad-Entität konfiguriert. Entferne sie beim Quirk {quirk} auf {underlying}: Der Quirk verwaltet diese Entität selbst."

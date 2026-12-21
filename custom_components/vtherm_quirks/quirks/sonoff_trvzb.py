@@ -47,6 +47,7 @@ from ..const import (
     VT_CONF_CLOSING_DEGREE_LIST,
     VT_CONF_MAX_CLOSING_DEGREE,
     VT_CONF_OPENING_DEGREE_LIST,
+    VT_CONF_SYNC_DEVICE_INTERNAL_TEMP,
 )
 from ._zigbee_roles import RoleSpec, discover_role_entities, is_sonoff
 from .base import BaseQuirk, EntityRole, QuirkIssue, to_float
@@ -498,6 +499,10 @@ class SonoffTrvzbQuirk(BaseQuirk):
             """Entity of this underlying in a VTherm list of entities."""
             values = infos.get(key) or []
             return values[index] if index is not None and index < len(values) else None
+
+        # closing = 100 - opening, so the sensor select cannot move the valve.
+        if infos.get(VT_CONF_SYNC_DEVICE_INTERNAL_TEMP):
+            issues.append(QuirkIssue("sync_device_internal_temp_unneeded"))
 
         if closing := configured(VT_CONF_CLOSING_DEGREE_LIST):
             issues.append(
