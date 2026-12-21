@@ -91,7 +91,7 @@ def to_float(value: Any) -> float | None:
         return None
 
 
-def find_last_sent_temperature(
+def _find_last_sent_temperature(
     hass: HomeAssistant, runtime: Any, entity_id: str
 ) -> tuple[bool, float | None]:
     """Look for the setpoint VTherm last sent to ``entity_id``. Return ``(found, value)``.
@@ -247,10 +247,10 @@ class BaseQuirk:
     def last_sent_temperature(self) -> float | None:
         """Setpoint VTherm last sent to the underlying, None when unknown.
 
-        See :func:`find_last_sent_temperature`. When no source knows the underlying, it logs a warning once
+        See :func:`_find_last_sent_temperature`. When no source knows the underlying, it logs a warning once
         per quirk instance, not on every state change.
         """
-        found, value = find_last_sent_temperature(self.hass, self.runtime, self.underlying_entity_id)
+        found, value = _find_last_sent_temperature(self.hass, self.runtime, self.underlying_entity_id)
         if not found and not self._warned_no_last_sent:
             self._warned_no_last_sent = True
             self.log.warning(

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.vtherm_quirks.quirks.base import BaseQuirk, find_last_sent_temperature
+from custom_components.vtherm_quirks.quirks.base import BaseQuirk, _find_last_sent_temperature
 
 from ..common import VTHERM_ENTITY_ID
 
@@ -30,18 +30,18 @@ def legacy_attributes(underlyings: Any) -> dict[str, Any]:
 
 def test_entry_of_the_entity(hass: HomeAssistant) -> None:
     runtime = runtime_with(entry("climate.other", 21.0), entry())
-    assert find_last_sent_temperature(hass, runtime, CLIMATE) == (True, 19.5)
+    assert _find_last_sent_temperature(hass, runtime, CLIMATE) == (True, 19.5)
 
 
 def test_diagnostics_win_over_the_legacy_attribute(hass: HomeAssistant) -> None:
     hass.states.async_set(VTHERM_ENTITY_ID, "heat", legacy_attributes({CLIMATE: {"last_sent_temperature": 21.0}}))
-    assert find_last_sent_temperature(hass, runtime_with(entry()), CLIMATE) == (True, 19.5)
+    assert _find_last_sent_temperature(hass, runtime_with(entry()), CLIMATE) == (True, 19.5)
 
 
 @pytest.mark.parametrize("value", [None, "unknown"])
 def test_bad_value_in_diagnostics_is_unknown_and_not_replaced(hass: HomeAssistant, value: Any) -> None:
     hass.states.async_set(VTHERM_ENTITY_ID, "heat", legacy_attributes({CLIMATE: {"last_sent_temperature": 21.0}}))
-    assert find_last_sent_temperature(hass, runtime_with(entry(value=value)), CLIMATE) == (True, None)
+    assert _find_last_sent_temperature(hass, runtime_with(entry(value=value)), CLIMATE) == (True, None)
 
 
 @pytest.mark.parametrize(
@@ -55,13 +55,13 @@ def test_bad_value_in_diagnostics_is_unknown_and_not_replaced(hass: HomeAssistan
 )
 def test_legacy_attribute_without_diagnostics(hass: HomeAssistant, runtime: SimpleNamespace) -> None:
     hass.states.async_set(VTHERM_ENTITY_ID, "heat", legacy_attributes({CLIMATE: {"last_sent_temperature": "20.5"}}))
-    assert find_last_sent_temperature(hass, runtime, CLIMATE) == (True, 20.5)
+    assert _find_last_sent_temperature(hass, runtime, CLIMATE) == (True, 20.5)
 
 
 @pytest.mark.parametrize("value", [None, "unknown"])
 def test_bad_legacy_value_is_unknown(hass: HomeAssistant, value: Any) -> None:
     hass.states.async_set(VTHERM_ENTITY_ID, "heat", legacy_attributes({CLIMATE: {"last_sent_temperature": value}}))
-    assert find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (True, None)
+    assert _find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (True, None)
 
 
 @pytest.mark.parametrize(
@@ -77,12 +77,12 @@ def test_bad_legacy_value_is_unknown(hass: HomeAssistant, value: Any) -> None:
 )
 def test_no_source(hass: HomeAssistant, attributes: dict[str, Any]) -> None:
     hass.states.async_set(VTHERM_ENTITY_ID, "heat", attributes)
-    assert find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (False, None)
+    assert _find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (False, None)
 
 
 def test_no_source_without_the_vtherm_state(hass: HomeAssistant) -> None:
-    assert find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (False, None)
-    assert find_last_sent_temperature(hass, SimpleNamespace(), CLIMATE) == (False, None)
+    assert _find_last_sent_temperature(hass, SimpleNamespace(entity_id=VTHERM_ENTITY_ID), CLIMATE) == (False, None)
+    assert _find_last_sent_temperature(hass, SimpleNamespace(), CLIMATE) == (False, None)
 
 
 def test_warning_once_per_quirk(hass: HomeAssistant, caplog: pytest.LogCaptureFixture) -> None:
