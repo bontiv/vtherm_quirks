@@ -31,6 +31,7 @@ This integration registers one feature manager per VTherm. The manager forwards 
 
 | Quirk | Device | Integrations | Page |
 |---|---|---|---|
+| `danfoss_ally` | Danfoss Ally | Zigbee2MQTT | [docs/quirks/danfoss_ally.md](docs/quirks/danfoss_ally.md) |
 | `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001), Comet Zigbee (COZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_trv.md](docs/quirks/eurotronic_trv.md) |
 | `honeywell_evohome` | Honeywell Evohome zones | RAMSES CC | [docs/quirks/honeywell_evohome.md](docs/quirks/honeywell_evohome.md) |
 | `moes_brt100` | Moes BRT-100-TRV | Zigbee2MQTT | [docs/quirks/moes_brt100.md](docs/quirks/moes_brt100.md) |

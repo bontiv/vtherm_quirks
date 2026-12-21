@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Added
+- Danfoss Ally (Zigbee2MQTT), see issue #25. The quirk `danfoss_ally` writes the room temperature of VTherm to the external sensor of the valve in hundredths of a degree (21.0 °C gives `2100`), refreshes it every 25 minutes, on a change of 0.1 °C (5 minutes apart at least) and when the valve resets it to `-8000`. It writes nothing when the temperature is unknown, never writes `-8000`, and raises a repair when "synchronize device internal temperature" is on. It never writes the position, the setpoint or the HVAC mode. Not tested on a real valve, see `docs/quirks/danfoss_ally.md`.
+
 ## [0.4.0-beta2]
 The first beta with a UI plugin for `vtherm_dashboard` 0.4, a `Dashboard integration` service, and a quirk for the Moes BRT-100-TRV.
 

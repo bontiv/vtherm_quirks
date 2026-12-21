@@ -2,21 +2,21 @@
 
 ## 1. Quirk
 
-- [ ] 1.1 Create `quirks/danfoss_ally.py` with `quirk_id = "danfoss_ally"`, scope `over_climate`, one entity role for the external sensor number. Verify with `tests/test_registry.py` (discovered and compatible with `over_climate` only).
-- [ ] 1.2 Implement `match_device` for Zigbee2MQTT only, on the model `014G2461`, `014G2463` or `701721` and the model ids `eTRV0100`, `eTRV0101`, `eTRV0103`, `eT093WRO` and `eT093WRG`, in the same way as the other quirks (upper case, exact or ending with `(<model>)`). Verify in `tests/quirks/test_danfoss_ally.py` with fake registry entries: one device per model and per model id (offered), a device named only `Ally`, another Danfoss model and a ZHA device (not offered).
-- [ ] 1.3 Write `current_temperature` of the thermostat runtime scaled by 100 and rounded, at most `3500`. Verify: 21.0 gives 2100, 21.34 gives 2134 and 36.0 gives 3500 in the tests.
-- [ ] 1.4 Refresh the value every 25 minutes, on a change of at least 0.1 °C no more often than every 5 minutes, and when the valve reports `-8000`. Verify with timed tests, including the reset to `-8000`, which makes the quirk write the current temperature.
-- [ ] 1.5 Write nothing when `current_temperature` is `None` or not a number (no `0`, no `-8000`). Verify with tests on the refresh, on a change and on the reset to `-8000` with an unknown temperature: no service call.
-- [ ] 1.6 Never write `-8000`: skip the write when the scaled value is below `-7999`, write `-7999` at the lower bound. Verify with tests on -85.0 °C (no write), -79.99 °C (`-7999`), and a check over a range of temperatures that no written value is `-8000` or outside `-7999`..`3500`.
-- [ ] 1.7 Raise the repair `sync_device_internal_temp` when the synchronization is on. Verify in the same file.
-- [ ] 1.8 Check that no service call touches the position, the setpoint or the HVAC mode. Verify in the same file.
+- [x] 1.1 Create `quirks/danfoss_ally.py` with `quirk_id = "danfoss_ally"`, scope `over_climate`, one entity role for the external sensor number. Verify with `tests/test_registry.py` (discovered and compatible with `over_climate` only).
+- [x] 1.2 Implement `match_device` for Zigbee2MQTT only, on the model `014G2461`, `014G2463` or `701721` and the model ids `eTRV0100`, `eTRV0101`, `eTRV0103`, `eT093WRO` and `eT093WRG`, in the same way as the other quirks (upper case, exact or ending with `(<model>)`). Verify in `tests/quirks/test_danfoss_ally.py` with fake registry entries: one device per model and per model id (offered), a device named only `Ally`, another Danfoss model and a ZHA device (not offered).
+- [x] 1.3 Write `current_temperature` of the thermostat runtime scaled by 100 and rounded, at most `3500`. Verify: 21.0 gives 2100, 21.34 gives 2134 and 36.0 gives 3500 in the tests.
+- [x] 1.4 Refresh the value every 25 minutes, on a change of at least 0.1 °C no more often than every 5 minutes, and when the valve reports `-8000`. Verify with timed tests, including the reset to `-8000`, which makes the quirk write the current temperature.
+- [x] 1.5 Write nothing when `current_temperature` is `None` or not a number (no `0`, no `-8000`). Verify with tests on the refresh, on a change and on the reset to `-8000` with an unknown temperature: no service call.
+- [x] 1.6 Never write `-8000`: skip the write when the scaled value is below `-7999`, write `-7999` at the lower bound. Verify with tests on -85.0 °C (no write), -79.99 °C (`-7999`), and a check over a range of temperatures that no written value is `-8000` or outside `-7999`..`3500`.
+- [x] 1.7 Raise the repair `sync_device_internal_temp` when the synchronization is on. Verify in the same file.
+- [x] 1.8 Check that no service call touches the position, the setpoint or the HVAC mode. Verify in the same file.
 
 ## 2. Texts
 
-- [ ] 2.1 Add the translations in `translations/en.json`, `fr.json` and `de.json`. Verify with the existing config flow tests.
-- [ ] 2.2 Add `docs/quirks/danfoss_ally.md` and list the quirk in the README files. Verify by reading the page against the spec scenarios.
+- [x] 2.1 Add the translations in `translations/en.json`, `fr.json` and `de.json`. Verify with the existing config flow tests.
+- [x] 2.2 Add `docs/quirks/danfoss_ally.md` and list the quirk in the README files. Verify by reading the page against the spec scenarios.
 
 ## 3. Validation
 
-- [ ] 3.1 Run `pytest` and make sure the whole suite passes.
+- [x] 3.1 Run `pytest` and make sure the whole suite passes.
 - [ ] 3.2 Ask the reporter of #25 to test the beta on his Ally valves and to confirm the entity names and the `model` and `model_id` that Home Assistant shows. Verify with a comment on issue #25.
