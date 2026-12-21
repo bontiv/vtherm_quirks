@@ -29,13 +29,14 @@ The thermostat type is `over_climate`.
 - **When.**
   - once when the quirk starts, if the room temperature is known;
   - every 25 minutes, so before the valve forgets the value;
-  - when the temperature changed by 0.1 °C or more since the last write, and at least 5 minutes after the last write (Danfoss advises one write per 5 minutes or per 0.1 °C at most). A change that comes sooner waits for the end of the 5 minutes, and the temperature at that time is written;
+  - when the temperature changed by 0.1 °C or more since the last write, and at least 5 minutes after the last write. The 5 minutes is the figure Danfoss gives for Room Sensor Mode (`radiator_covered` on). In Auto Offset Mode, the default, it advises one write every 30 minutes at most, or at each 0.1 °C change. The quirk does not read `radiator_covered` and keeps the 5 minutes, so with an exposed radiator it uses some more battery. A change that comes sooner waits for the end of the 5 minutes, and the temperature at that time is written;
   - when the valve reports the external sensor as `-8000` (it forgot the value): the quirk writes the current temperature at once.
-- A write that fails is logged and tried again at the next change after the 5 minutes, or at the next refresh.
+- A write that fails is logged and the quirk writes again at the next change of the thermostat after the 5 minutes (even under 0.1 °C), or at the next refresh.
+- While the valve (or Zigbee2MQTT) is unavailable, nothing is written: Home Assistant drops a call to an unavailable entity without any error. The quirk keeps the value to write and sends it at the next trigger, or when the valve is available again.
 
 ## Settings of the VTherm
 
-- **Disable "Synchronize device internal temperature"** in the thermostat. The quirk is the only writer of the external sensor: with both on, the unscaled value of VTherm would overwrite the scaled one. The quirk raises the repair `sync_device_internal_temp` when it is on.
+- **You must disable "Synchronize device internal temperature"** in the thermostat. The quirk does not disable it and does not pause its own writes: it only raises the repair `sync_device_internal_temp` while it is on. With both on, VTherm writes degrees (`21`) and the quirk writes hundredths (`2100`) to the same number, so the valve alternates between the two and its behavior is undefined.
 - `radiator_covered` stays your choice on the valve: the quirk does not touch it.
 
 ## Entity
@@ -50,11 +51,12 @@ The quirk has no option.
 
 | Issue | Severity | Meaning |
 |---|---|---|
-| `sync_device_internal_temp` | warning | The synchronization of the device temperature is on in VTherm. Turn it off: the quirk writes the external temperature itself. |
+| `sync_device_internal_temp` | warning | The synchronization of the device temperature is on in VTherm. You must turn it off: the quirk writes the external temperature itself and does not pause. |
 
 ## Limits and risks
 
 - **Not tested on a real valve.** Please test a beta and report the `model`, the `model_id` and the entity name that Home Assistant shows.
+- **The 5 minutes between writes is the Room Sensor Mode figure.** The quirk does not read `radiator_covered`. In Auto Offset Mode (default) Danfoss advises 30 minutes, so an exposed radiator costs some battery. Open question: read `radiator_covered` and use 30 minutes in Auto Offset Mode?
 - **Detection.** If Home Assistant shows another model or model id than the ones above, the quirk is not offered.
 - **A temperature below -79.99 °C is not written.** The valve keeps the old value until it forgets it.
 - **The valve keeps the last value** while the room temperature is unknown. It falls back to its own sensor after 35 minutes or 3 hours.

@@ -6,13 +6,14 @@ forgets it after 35 minutes (Room Sensor Mode) or 3 hours (Auto Offset Mode).
 The option "synchronize the device internal temperature" of VTherm writes
 degrees, so a room at 21 °C reaches the valve as 0.21 °C.
 
-This quirk is the only writer of that entity: it writes the room temperature of
-VTherm scaled by 100, keeps it fresh, and never writes ``-8000``, the value that
-disables the external sensor. It never writes the position, the setpoint or the
+This quirk writes the room temperature of VTherm scaled by 100 to that entity,
+keeps it fresh, and never writes ``-8000``, the value that disables the external
+sensor. It never writes the position, the setpoint or the
 HVAC mode of the valve.
 
-The quirk raises the repair ``sync_device_internal_temp`` when the
-synchronization of VTherm is on, because the two writers would fight.
+The synchronization of VTherm must be disabled by the user: the quirk only raises
+the repair ``sync_device_internal_temp`` while it is on, and does not pause its
+writes, because the two writers would fight.
 """
 
 from __future__ import annotations
@@ -62,7 +63,8 @@ RESET_VALUE = -8000
 # A change of 0.1 °C, in 0.01 °C.
 CHANGE_STEP = 10
 
-# Danfoss advises one write every 5 minutes or every 0.1 °C at most.
+# 5 minutes: the figure of Danfoss for Room Sensor Mode. The quirk does not read radiator_covered, so
+# shortcut: Auto Offset Mode (30 minutes advised) gets it too, upgrade if radiator_covered is read.
 MIN_WRITE_INTERVAL = 5 * 60.0
 # The valve forgets the value after 35 minutes at the shortest.
 REFRESH_INTERVAL = 25 * 60.0
