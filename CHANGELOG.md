@@ -4,6 +4,9 @@ versions follow [Semantic Versioning](https://semver.org/). Versions before 0.1.
 
 ## [Unreleased]
 
+### Added
+- Aqara Radiator Thermostat W600 over Matter. The quirk `aqara_w600` reduces the writes of the temperature offset when Versatile Thermostat synchronizes the device temperature in calibration mode: it keeps the current offset while the reading, which moves in steps of 0.5 °C, is within 0.25 °C of the room, and while the last correction is not visible in the reading yet (16 minutes at most), so the offset does not run away. It raises a repair when the calibration is off in the thermostat, and one for a firmware older than 1.1.1.2. Not field-tested yet, see `docs/quirks/aqara_w600.md`.
+
 ## [0.4.0]
 The stable release of the 0.4.0 betas: a UI plugin for `vtherm_dashboard` 0.4 and a `Dashboard integration` service, new quirks for the Danfoss Ally and the Moes BRT-100-TRV, support of the Eurotronic Comet Zigbee, fixes for the Tuya TV02 and the Sonoff TRVZB, and the category of the manifest for HACS.
 

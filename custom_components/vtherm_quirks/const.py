@@ -79,6 +79,7 @@ VT_CONF_CLOSING_DEGREE_LIST = "closing_degree_entity_ids"
 VT_CONF_MAX_CLOSING_DEGREE = "max_closing_degree"
 VT_CONF_MAX_OPENING_DEGREES = "max_opening_degrees"
 VT_CONF_SYNC_DEVICE_INTERNAL_TEMP = "sync_device_internal_temp"
+VT_CONF_SYNC_WITH_CALIBRATION = "sync_with_calibration"
 # Option of VTherm that sends the hvac_mode again when the underlying reports another one.
 VT_CONF_REPAIR_INCORRECT_STATE = "repair_incorrect_state"
 

@@ -30,7 +30,8 @@
           "closing_degree": "Degré de fermeture de la vanne",
           "trv_mode": "Mode de la TRV",
           "valve_position": "Position de la vanne (facultatif)",
-          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)"
+          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)",
+          "temperature_offset": "Décalage de température"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT : heating_valve_position. ZHA : Valve opening degree. Doit être l'entité d'ouverture du thermostat.",
@@ -43,7 +44,8 @@
           "closing_degree": "Zigbee2MQTT : valve_closing_degree. ZHA : Valve closing degree. Le quirk l'écrit lui-même : ne la configurez pas dans le thermostat.",
           "trv_mode": "Zigbee2MQTT : trv_mode. Le quirk le garde sur 1 avec le contrôle direct de la vanne, sur 2 sinon.",
           "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat.",
-          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré."
+          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré.",
+          "temperature_offset": "Matter : le number Temperature offset de l'appareil."
         }
       },
       "options": {
@@ -110,7 +112,8 @@
           "closing_degree": "Degré de fermeture de la vanne",
           "trv_mode": "Mode de la TRV",
           "valve_position": "Position de la vanne (facultatif)",
-          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)"
+          "external_measured_room_sensor": "Température ambiante externe (0,01 °C)",
+          "temperature_offset": "Décalage de température"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT : heating_valve_position. ZHA : Valve opening degree. Doit être l'entité d'ouverture du thermostat.",
@@ -123,7 +126,8 @@
           "closing_degree": "Zigbee2MQTT : valve_closing_degree. ZHA : Valve closing degree. Le quirk l'écrit lui-même : ne la configurez pas dans le thermostat.",
           "trv_mode": "Zigbee2MQTT : trv_mode. Le quirk le garde sur 1 avec le contrôle direct de la vanne, sur 2 sinon.",
           "valve_position": "Zigbee2MQTT : valve_position. Avec le contrôle direct de la vanne, ce doit être l'entité de degré d'ouverture du thermostat.",
-          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré."
+          "external_measured_room_sensor": "Zigbee2MQTT : external_measured_room_sensor. Le quirk y écrit la température ambiante du thermostat, en centièmes de degré.",
+          "temperature_offset": "Matter : le number Temperature offset de l'appareil."
         }
       },
       "options": {
@@ -174,7 +178,8 @@
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
         "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)",
         "honeywell_evohome": "Honeywell Evohome (RAMSES CC)",
-        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)"
+        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)",
+        "aqara_w600": "Aqara W600 (Matter)"
       }
     },
     "temperature_source": {
@@ -274,6 +279,14 @@
     "setpoint_not_confirmed": {
       "title": "Consigne de la vanne non confirmée",
       "description": "{name} : le quirk {quirk} a écrit la consigne {setpoint} °C sur {underlying} {count} fois, mais la vanne indique {current} °C. Le quirk a arrêté de l'envoyer. Vérifiez la vanne (pile, portée radio, limites réglées sur la vanne) et ce qui d'autre écrit sa consigne. Le quirk reprend à la prochaine consigne écrite."
+    },
+    "w600_calibration_sync_off": {
+      "title": "La calibration de l'appareil est désactivée",
+      "description": "{name} : le quirk {quirk} sur {underlying} ne fait rien tant que le thermostat ne calibre pas l'appareil. Activez la synchronisation de la température de l'appareil dans le thermostat, avec le mode calibration, et sélectionnez le décalage de température de l'appareil."
+    },
+    "w600_old_firmware": {
+      "title": "Firmware plus ancien que la version testée",
+      "description": "{name} : {underlying} utilise le firmware {version}, plus ancien que {tested}, la version avec laquelle le quirk {quirk} a été développé. Le firmware 1.0.1.1 n'envoie sa température que toutes les 15 minutes environ, ce qui rend le décalage moins précis. Mettez l'appareil à jour avec l'application Aqara Home."
     }
   }
 }

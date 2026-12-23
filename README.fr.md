@@ -28,6 +28,7 @@ Cette intégration enregistre un feature manager par VTherm. Le manager transmet
 
 | Quirk | Appareil | Intégrations | Page |
 |---|---|---|---|
+| `aqara_w600` | Aqara Radiator Thermostat W600 | Matter | [docs/quirks/aqara_w600.md](docs/quirks/aqara_w600.md) |
 | `danfoss_ally` | Danfoss Ally | Zigbee2MQTT | [docs/quirks/danfoss_ally.md](docs/quirks/danfoss_ally.md) |
 | `eurotronic_spzb0001` | Eurotronic Spirit Zigbee (SPZB0001), Comet Zigbee (COZB0001) | Zigbee2MQTT | [docs/quirks/eurotronic_trv.md](docs/quirks/eurotronic_trv.md) |
 | `honeywell_evohome` | Zones Honeywell Evohome | RAMSES CC | [docs/quirks/honeywell_evohome.md](docs/quirks/honeywell_evohome.md) |

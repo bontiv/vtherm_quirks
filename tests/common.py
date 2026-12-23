@@ -413,6 +413,56 @@ def add_trvzb_device(
     return found
 
 
+W600_OFFSET = "number.trv_temperature_offset"
+
+
+def add_w600_device(
+    hass: HomeAssistant,
+    *,
+    platform: str = "matter",
+    manufacturer: str | None = "Aqara",
+    model: str | None = "Radiator Thermostat W600",
+    sw_version: str | None = "1.1.1.2",
+    offset: bool = True,
+    offset_disabled: bool = False,
+) -> dict[str, str]:
+    """Register an Aqara W600 and its entities, as the Matter integration does."""
+    config_entry = MockConfigEntry(domain=platform)
+    config_entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(platform, "deviceid_test-node")},
+        manufacturer=manufacturer,
+        model=model,
+        model_id="18437",
+        sw_version=sw_version,
+    )
+    registry = er.async_get(hass)
+
+    def register(domain: str, unique_id: str, object_id: str, **kwargs) -> str:
+        return registry.async_get_or_create(
+            domain,
+            platform,
+            unique_id,
+            config_entry=config_entry,
+            device_id=device.id,
+            suggested_object_id=object_id,
+            **kwargs,
+        ).entity_id
+
+    found = {"climate": register("climate", "test-node-1-MatterThermostat-513-0", "trv")}
+    register("number", "test-node-1-OtherNumber-513-1", "trv_other")
+    if offset:
+        found["temperature_offset"] = register(
+            "number",
+            "test-node-1-TemperatureOffset-513-16",
+            "trv_temperature_offset",
+            translation_key="temperature_offset",
+            disabled_by=er.RegistryEntryDisabler.USER if offset_disabled else None,
+        )
+    return found
+
+
 def device_of(hass: HomeAssistant, entities: dict[str, str]) -> dr.DeviceEntry:
     """Return the device registered by ``add_device``, found from its climate entity."""
     device_id = er.async_get(hass).async_get(entities["climate"]).device_id
