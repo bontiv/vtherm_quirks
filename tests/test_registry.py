@@ -20,6 +20,7 @@ from custom_components.vtherm_quirks.quirks import (
     underlying_type_of,
     vtherm_scopes_of,
 )
+from custom_components.vtherm_quirks.quirks.aqara_w600 import AqaraW600Quirk
 from custom_components.vtherm_quirks.quirks.danfoss_ally import DanfossAllyQuirk
 from custom_components.vtherm_quirks.quirks.eurotronic_trv import (
     EurotronicTrvQuirk,
@@ -95,6 +96,7 @@ def test_scopes_and_underlying_type() -> None:
 def test_compatible_quirks() -> None:
     """Only quirks matching the type and the scope are compatible."""
     assert compatible_quirks(vtherm_entry_infos()) == [
+        AqaraW600Quirk,
         DanfossAllyQuirk,
         EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,
@@ -106,6 +108,7 @@ def test_compatible_quirks() -> None:
     ]
     # Without direct valve control only the quirks of the plain over_climate remain.
     assert compatible_quirks(vtherm_entry_infos(auto_regulation_mode="auto_regulation_slow")) == [
+        AqaraW600Quirk,
         DanfossAllyQuirk,
         EurotronicTrvQuirk,
         HoneywellEvohomeQuirk,

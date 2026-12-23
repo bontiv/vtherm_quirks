@@ -30,7 +30,8 @@
           "closing_degree": "Valve closing degree",
           "trv_mode": "TRV mode",
           "valve_position": "Valve position (optional)",
-          "external_measured_room_sensor": "External room temperature (0.01 °C)"
+          "external_measured_room_sensor": "External room temperature (0.01 °C)",
+          "temperature_offset": "Temperature offset"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT: heating_valve_position. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
@@ -43,7 +44,8 @@
           "closing_degree": "Zigbee2MQTT: valve_closing_degree. ZHA: Valve closing degree. The quirk writes it: do not configure it in the thermostat.",
           "trv_mode": "Zigbee2MQTT: trv_mode. The quirk keeps it on 1 with the direct valve control, on 2 otherwise.",
           "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat.",
-          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree."
+          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree.",
+          "temperature_offset": "Matter: the Temperature offset number of the device."
         }
       },
       "options": {
@@ -110,7 +112,8 @@
           "closing_degree": "Valve closing degree",
           "trv_mode": "TRV mode",
           "valve_position": "Valve position (optional)",
-          "external_measured_room_sensor": "External room temperature (0.01 °C)"
+          "external_measured_room_sensor": "External room temperature (0.01 °C)",
+          "temperature_offset": "Temperature offset"
         },
         "data_description": {
           "heating_position": "Zigbee2MQTT: heating_valve_position. ZHA: Valve opening degree. It must be the opening degree entity of the thermostat.",
@@ -123,7 +126,8 @@
           "closing_degree": "Zigbee2MQTT: valve_closing_degree. ZHA: Valve closing degree. The quirk writes it: do not configure it in the thermostat.",
           "trv_mode": "Zigbee2MQTT: trv_mode. The quirk keeps it on 1 with the direct valve control, on 2 otherwise.",
           "valve_position": "Zigbee2MQTT: valve_position. With the direct valve control it must be the opening degree entity of the thermostat.",
-          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree."
+          "external_measured_room_sensor": "Zigbee2MQTT: external_measured_room_sensor. The quirk writes the room temperature of the thermostat there, in hundredths of a degree.",
+          "temperature_offset": "Matter: the Temperature offset number of the device."
         }
       },
       "options": {
@@ -174,7 +178,8 @@
         "tuya_tv02": "Tuya TV02-Zigbee / Moes TV01-ZB",
         "eurotronic_spzb0001": "Eurotronic Spirit Zigbee SPZB0001 / Comet Zigbee COZB0001 (Zigbee2MQTT)",
         "honeywell_evohome": "Honeywell Evohome (RAMSES CC)",
-        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)"
+        "danfoss_ally": "Danfoss Ally (Zigbee2MQTT)",
+        "aqara_w600": "Aqara W600 (Matter)"
       }
     },
     "temperature_source": {
@@ -274,6 +279,14 @@
     "setpoint_not_confirmed": {
       "title": "Valve setpoint not confirmed",
       "description": "{name}: the quirk {quirk} wrote the setpoint {setpoint} °C to {underlying} {count} times, but the valve reports {current} °C. The quirk stopped sending it. Check the valve (battery, radio range, limits set on the valve) and what else writes its setpoint. The quirk starts again at the next setpoint written."
+    },
+    "w600_calibration_sync_off": {
+      "title": "Calibration of the device is off",
+      "description": "{name}: the quirk {quirk} on {underlying} does nothing until the thermostat calibrates the device. Turn on the device temperature synchronization in the thermostat, with the calibration mode, and select the temperature offset of the device."
+    },
+    "w600_old_firmware": {
+      "title": "Firmware older than the tested version",
+      "description": "{name}: {underlying} runs the firmware {version}, older than {tested}, the version the quirk {quirk} was developed with. Firmware 1.0.1.1 reports its temperature only about every 15 minutes, which makes the offset less accurate. Update the device with the Aqara Home app."
     }
   }
 }

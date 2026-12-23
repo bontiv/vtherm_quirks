@@ -60,6 +60,7 @@ async def test_full_flow_with_detected_quirk(hass: HomeAssistant, kind: str) -> 
     selector_config = next(iter(schema.schema.values())).config
     assert list(selector_config["options"]) == [
         "none",
+        "aqara_w600",
         "danfoss_ally",
         "eurotronic_spzb0001",
         "honeywell_evohome",
